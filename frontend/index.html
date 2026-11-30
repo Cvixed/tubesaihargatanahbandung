@@ -1,0 +1,2608 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BumiPrice — Valuasi Properti &amp; Analisis Regresi Bandung</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+            sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            bp: {
+              canvas: '#F3F5F7',
+              surface: '#FFFFFF',
+              ink: '#15202B',
+              muted: '#52606D',
+              accent: '#1B4D7E',
+              accentHover: '#143B61',
+              accentTint: '#EEF3F8',
+              border: '#D8E0E8',
+              secondary: '#8F6014',
+              negative: '#B42334',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bp-canvas: #F3F5F7;
+      --bp-surface: #FFFFFF;
+      --bp-ink: #15202B;
+      --bp-ink-muted: #52606D;
+      --bp-accent: #1B4D7E;
+      --bp-accent-hover: #143B61;
+      --bp-accent-tint: #EEF3F8;
+      --bp-accent-range: #9CC0DF;
+      --bp-border: #D8E0E8;
+      --bp-data-secondary: #8F6014;
+      --bp-data-negative: #B42334;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+      background-color: var(--bp-canvas);
+      color: var(--bp-ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-display {
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bp-panel {
+      background-color: var(--bp-surface);
+      border: 1px solid var(--bp-border);
+      border-radius: 6px;
+    }
+
+    .bp-valuation-figure {
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+      font-size: clamp(2rem, 3.6vw, 3rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bp-kpi-figure {
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+      font-size: 1.75rem;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bp-heading-h2 {
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+      font-size: 1.375rem;
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+    }
+
+    .bp-heading-h3 {
+      font-family: 'IBM Plex Sans', system-ui, sans-serif;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      line-height: 1.35;
+      letter-spacing: -0.005em;
+    }
+
+    .bp-prose {
+      max-width: 65ch;
+      font-size: 0.9375rem;
+      line-height: 1.65;
+      color: var(--bp-ink);
+    }
+
+    .bp-tab-btn {
+      position: relative;
+      height: 60px;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--bp-ink-muted);
+      border-bottom: 2px solid transparent;
+      transition: color 150ms ease-out, border-color 150ms ease-out;
+    }
+
+    .bp-tab-btn:hover {
+      color: var(--bp-ink);
+    }
+
+    .bp-tab-btn[aria-selected="true"] {
+      color: var(--bp-accent);
+      font-weight: 600;
+      border-bottom-color: var(--bp-accent);
+    }
+
+    .bp-input {
+      width: 100%;
+      border: 1px solid var(--bp-border);
+      border-radius: 4px;
+      background-color: var(--bp-surface);
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--bp-ink);
+      font-variant-numeric: tabular-nums;
+      transition: border-color 150ms ease-out;
+    }
+
+    .bp-input:hover:not(:disabled) {
+      border-color: #B4C2CF;
+    }
+
+    .bp-input:disabled {
+      background-color: var(--bp-canvas);
+      color: #83919E;
+      cursor: not-allowed;
+    }
+
+    .bp-seg-group {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border: 1px solid var(--bp-border);
+      border-radius: 4px;
+      overflow: hidden;
+      background-color: var(--bp-canvas);
+    }
+
+    .bp-seg-btn {
+      padding: 0.5rem 0.625rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--bp-ink-muted);
+      background-color: transparent;
+      transition: background-color 150ms ease-out, color 150ms ease-out;
+    }
+
+    .bp-seg-btn:hover {
+      color: var(--bp-ink);
+    }
+
+    .bp-seg-btn[aria-pressed="true"] {
+      background-color: var(--bp-surface);
+      color: var(--bp-accent);
+      font-weight: 600;
+    }
+
+    .bp-seg-btn + .bp-seg-btn {
+      border-left: 1px solid var(--bp-border);
+    }
+
+    .bp-preset-btn {
+      padding: 0.3125rem 0.625rem;
+      border: 1px solid var(--bp-border);
+      border-radius: 4px;
+      background-color: var(--bp-canvas);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--bp-ink);
+      transition: border-color 150ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
+    }
+
+    .bp-preset-btn:hover {
+      border-color: var(--bp-accent);
+      background-color: var(--bp-accent-tint);
+      color: var(--bp-accent);
+    }
+
+    .bp-preset-btn[data-active="true"] {
+      border-color: var(--bp-accent);
+      background-color: var(--bp-accent-tint);
+      color: var(--bp-accent);
+      font-weight: 600;
+    }
+
+    /* Keyboard focus visibility */
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    [tabindex="0"]:focus-visible {
+      outline: 2px solid var(--bp-accent);
+      outline-offset: 2px;
+    }
+
+    /* Valuation ruler transition */
+    .bp-ruler-transition {
+      transition: left 150ms ease-out, width 150ms ease-out;
+    }
+
+    /* Calm loading skeleton */
+    @keyframes bpPulseCalm {
+      0%, 100% { opacity: 0.65; }
+      50% { opacity: 1; }
+    }
+
+    .bp-skeleton {
+      background-color: var(--bp-border);
+      border-radius: 3px;
+      animation: bpPulseCalm 1.4s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Sticky Editorial Header (60px) -->
+  <header class="bg-bp-surface border-b border-bp-border sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[60px] flex items-center justify-between gap-4">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <svg
+          class="w-7 h-7 shrink-0"
+          viewBox="0 0 28 28"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect x="2" y="2" width="24" height="24" rx="3" stroke="#1B4D7E" stroke-width="1.75" />
+          <path d="M2 15.5C6.5 14 9.5 11 14 11C18.5 11 21 13.5 26 12" stroke="#1B4D7E" stroke-width="1.5" />
+          <path d="M2 20.5C7 19 10.5 16.5 15 16.5C19.5 16.5 22 18.2 26 17" stroke="#1B4D7E" stroke-width="1.25" stroke-opacity="0.65" />
+          <path d="M11 2V11M18 17V26" stroke="#1B4D7E" stroke-width="1.25" stroke-opacity="0.55" />
+          <circle cx="14" cy="11" r="2" fill="#1B4D7E" />
+        </svg>
+        <div class="flex items-baseline gap-2.5">
+          <h1 class="font-display text-[19px] font-bold tracking-tight text-bp-ink leading-none">BumiPrice</h1>
+          <span class="hidden md:inline text-xs text-bp-muted border-l border-bp-border pl-2.5">
+            Valuasi Properti Bandung
+          </span>
+        </div>
+      </div>
+
+      <!-- Editorial Underline Tabs -->
+      <nav
+        class="flex items-center gap-5 sm:gap-7 overflow-x-auto h-full"
+        role="tablist"
+        aria-label="Navigasi utama BumiPrice"
+      >
+        <button
+          type="button"
+          role="tab"
+          id="nav-tab-predict"
+          aria-selected="true"
+          aria-controls="tab-predict"
+          data-tab="predict"
+          class="bp-tab-btn"
+        >
+          Prediksi Harga
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="nav-tab-evaluate"
+          aria-selected="false"
+          aria-controls="tab-evaluate"
+          data-tab="evaluate"
+          class="bp-tab-btn"
+        >
+          Evaluasi Model
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="nav-tab-eda"
+          aria-selected="false"
+          aria-controls="tab-eda"
+          data-tab="eda"
+          class="bp-tab-btn"
+        >
+          Eksplorasi Data
+        </button>
+      </nav>
+
+      <!-- Active Model Flat Status (Desktop XL) -->
+      <div class="hidden xl:flex items-center gap-1.5 text-xs text-bp-muted shrink-0">
+        <span>Model aktif:</span>
+        <span id="header-best-model" class="font-semibold text-bp-ink">Memuat...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Global Connection Error Banner -->
+  <div id="global-error" class="hidden max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 mt-4" role="alert">
+    <div class="bg-bp-surface border border-bp-border border-l-[3px] border-l-bp-negative rounded-r-md px-4 py-3 text-sm">
+      <p class="font-semibold text-bp-negative">
+        Server BumiPrice tidak dapat dijangkau. Jalankan backend FastAPI di port 8000 lalu muat ulang halaman.
+      </p>
+      <p id="global-error-msg" class="text-xs text-bp-muted mt-1"></p>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- ==================== TAB 1: PREDIKSI HARGA ==================== -->
+    <section
+      id="tab-predict"
+      role="tabpanel"
+      aria-labelledby="nav-tab-predict"
+      class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+    >
+      <!-- Left Column (4 cols): Sticky Specification Form -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-[76px] bp-panel p-5">
+        <div class="mb-4">
+          <h2 class="bp-heading-h2 text-bp-ink">Spesifikasi properti</h2>
+          <p class="text-xs text-bp-muted mt-1">
+            Masukkan dimensi tanah, bangunan, dan lokasi kecamatan di Bandung untuk menghitung estimasi nilai pasar.
+          </p>
+        </div>
+
+        <!-- Quick Presets Folded Cleanly Inside Input Panel -->
+        <div class="pb-4 mb-4 border-b border-bp-border">
+          <span class="block text-xs font-medium text-bp-muted mb-2">Contoh cepat:</span>
+          <div class="flex flex-wrap gap-1.5" id="preset-buttons">
+            <button type="button" class="bp-preset-btn" data-preset="dago">Dago</button>
+            <button type="button" class="bp-preset-btn" data-preset="antapani">Antapani</button>
+            <button type="button" class="bp-preset-btn" data-preset="buahbatu">Buah Batu</button>
+            <button type="button" class="bp-preset-btn" data-preset="bojongsoang">Kavling Bojongsoang</button>
+          </div>
+        </div>
+
+        <!-- Inline Form Error Banner (replaces blocking alert) -->
+        <div
+          id="form-error"
+          role="alert"
+          class="hidden mb-4 bg-[#FDF4F5] border border-bp-border border-l-[3px] border-l-bp-negative rounded-r px-3 py-2.5 text-xs text-bp-negative"
+        ></div>
+
+        <form id="predict-form" class="space-y-4" novalidate>
+          <!-- Tipe Properti -->
+          <div>
+            <span class="block text-sm font-medium text-bp-ink mb-1.5">Tipe properti</span>
+            <div class="bp-seg-group" role="group" aria-label="Pilih tipe properti">
+              <button
+                type="button"
+                id="btn-tipe-rumah"
+                data-tipe="Rumah"
+                aria-pressed="true"
+                class="bp-seg-btn"
+              >
+                Rumah
+              </button>
+              <button
+                type="button"
+                id="btn-tipe-tanah"
+                data-tipe="Tanah"
+                aria-pressed="false"
+                class="bp-seg-btn"
+              >
+                Tanah kavling
+              </button>
+            </div>
+            <input type="hidden" id="input-tipe" value="Rumah" />
+          </div>
+
+          <!-- Kecamatan & Sertifikat -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="input-kecamatan" class="block text-sm font-medium text-bp-ink mb-1.5">
+                Kecamatan
+              </label>
+              <select id="input-kecamatan" class="bp-input">
+                <option value="Dago">Dago</option>
+              </select>
+            </div>
+            <div>
+              <span class="block text-sm font-medium text-bp-ink mb-1.5">Sertifikat</span>
+              <div class="bp-seg-group" role="group" aria-label="Pilih status sertifikat">
+                <button
+                  type="button"
+                  id="btn-sert-shm"
+                  data-sertifikat="SHM"
+                  aria-pressed="true"
+                  class="bp-seg-btn"
+                >
+                  SHM
+                </button>
+                <button
+                  type="button"
+                  id="btn-sert-hgb"
+                  data-sertifikat="HGB"
+                  aria-pressed="false"
+                  class="bp-seg-btn"
+                >
+                  HGB
+                </button>
+              </div>
+              <input type="hidden" id="input-sertifikat" value="SHM" />
+            </div>
+          </div>
+
+          <!-- Luas Tanah & Bangunan -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="input-luas-tanah" class="block text-sm font-medium text-bp-ink mb-1.5">
+                Luas tanah (m²)
+              </label>
+              <input
+                id="input-luas-tanah"
+                type="number"
+                min="1"
+                max="10000"
+                step="1"
+                value="180"
+                required
+                class="bp-input"
+              />
+            </div>
+            <div>
+              <label for="input-luas-bangunan" class="block text-sm font-medium text-bp-ink mb-1.5">
+                Luas bangunan (m²)
+              </label>
+              <input
+                id="input-luas-bangunan"
+                type="number"
+                min="1"
+                max="10000"
+                step="1"
+                value="210"
+                required
+                class="bp-input"
+              />
+            </div>
+          </div>
+
+          <!-- Kamar Tidur & Kamar Mandi -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="input-kt" class="block text-sm font-medium text-bp-ink mb-1.5">
+                Kamar tidur
+              </label>
+              <input
+                id="input-kt"
+                type="number"
+                min="0"
+                max="30"
+                step="1"
+                value="4"
+                required
+                class="bp-input"
+              />
+            </div>
+            <div>
+              <label for="input-km" class="block text-sm font-medium text-bp-ink mb-1.5">
+                Kamar mandi
+              </label>
+              <input
+                id="input-km"
+                type="number"
+                min="0"
+                max="30"
+                step="1"
+                value="3"
+                required
+                class="bp-input"
+              />
+            </div>
+          </div>
+
+          <!-- Mode Tanah Kavling Notice -->
+          <p
+            id="tanah-note"
+            class="hidden text-xs text-bp-secondary bg-[#FAF7F2] border border-bp-border border-l-[3px] border-l-bp-secondary rounded-r px-3 py-2"
+          >
+            Mode Tanah kavling aktif. Luas bangunan, kamar tidur, dan kamar mandi otomatis ditetapkan ke 0.
+          </p>
+
+          <!-- Algoritma Regresi -->
+          <div>
+            <label for="input-model" class="block text-sm font-medium text-bp-ink mb-1.5">
+              Algoritma regresi
+            </label>
+            <select id="input-model" class="bp-input">
+              <option value="">Otomatis (model terbaik)</option>
+              <option value="multiple_linear_regression">Multiple Linear Regression (Baseline)</option>
+              <option value="polynomial_regression">Polynomial Regression (Degree 2)</option>
+              <option value="ridge_regression">Ridge Regression (L2)</option>
+            </select>
+          </div>
+
+          <button
+            type="submit"
+            id="btn-predict"
+            class="w-full py-2.5 px-4 rounded bg-bp-accent hover:bg-bp-accentHover text-white font-semibold text-sm transition-colors duration-150 disabled:opacity-65 disabled:cursor-wait"
+          >
+            Hitung Estimasi Harga
+          </button>
+        </form>
+      </aside>
+
+      <!-- Right Column (8 cols): Appraisal Dossier + Narrative + Comparison + Contributions -->
+      <div class="lg:col-span-8 space-y-5">
+        <!-- 1. Lembar Taksiran Properti (Signature Appraisal Ledger) -->
+        <article class="bp-panel border-t-4 border-t-bp-accent p-5 sm:p-6 relative overflow-hidden">
+          <!-- Subtle Bandung Topographic Contour Watermark (<= 5% opacity) -->
+          <svg
+            class="absolute -right-6 -top-6 w-64 h-64 pointer-events-none select-none opacity-[0.045]"
+            viewBox="0 0 240 240"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M18 190C58 165 82 120 128 112C174 104 202 72 228 32" stroke="#1B4D7E" stroke-width="1.5" />
+            <path d="M24 218C68 192 98 148 144 138C190 128 214 96 236 60" stroke="#1B4D7E" stroke-width="1.5" />
+            <path d="M8 158C44 136 68 92 114 84C160 76 184 44 206 10" stroke="#1B4D7E" stroke-width="1.5" />
+            <path d="M52 234C96 208 124 174 168 166C204 160 224 132 238 106" stroke="#1B4D7E" stroke-width="1.5" />
+            <circle cx="128" cy="112" r="34" stroke="#1B4D7E" stroke-width="1.2" stroke-dasharray="4 4" />
+            <circle cx="128" cy="112" r="64" stroke="#1B4D7E" stroke-width="1" />
+          </svg>
+
+          <!-- Top Header Row -->
+          <div class="relative flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-bp-border">
+            <div>
+              <h2 class="bp-heading-h3 text-bp-ink">Lembar taksiran properti</h2>
+              <p id="result-spec-summary" class="text-xs text-bp-muted mt-0.5">
+                Menunggu spesifikasi properti Bandung
+              </p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span id="result-model-name" class="font-medium text-bp-muted">Menunggu perhitungan</span>
+              <span
+                id="result-best-tag"
+                class="hidden px-2 py-0.5 rounded border border-bp-accent/30 bg-bp-accentTint text-bp-accent font-semibold"
+              >
+                Model terbaik
+              </span>
+            </div>
+          </div>
+
+          <!-- Primary Valuation Readout -->
+          <div class="relative mt-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div>
+              <div id="result-price-compact" class="bp-valuation-figure text-bp-ink">—</div>
+              <p id="result-price-exact" class="text-sm text-bp-muted tabular-nums mt-1.5">
+                Isi spesifikasi properti di kiri lalu pilih Hitung Estimasi Harga.
+              </p>
+            </div>
+            <div class="sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0 border-bp-border">
+              <div id="result-price-per-m2" class="font-display text-xl font-semibold text-bp-ink tabular-nums">
+                —
+              </div>
+              <div class="text-xs text-bp-muted mt-0.5">Efektif per m² tanah</div>
+            </div>
+          </div>
+
+          <!-- Horizontal Valuation Scale Ruler -->
+          <div
+            id="valuation-ruler-container"
+            class="relative mt-6 pt-5 border-t border-bp-border"
+            role="img"
+            aria-label="Pita skala valuasi harga prediksi terhadap rentang wajar dan rata-rata kecamatan"
+          >
+            <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs mb-3">
+              <span class="font-medium text-bp-ink">
+                Pita rentang wajar (± MAE data uji) dan pembanding kecamatan
+              </span>
+              <span id="result-range" class="font-semibold text-bp-ink tabular-nums">—</span>
+            </div>
+
+            <!-- Visual Ruler Track -->
+            <div class="relative h-9 flex items-center">
+              <!-- Base 4px rail -->
+              <div class="w-full h-1 bg-bp-border rounded-full"></div>
+
+              <!-- Confidence Range Band (#9CC0DF) -->
+              <div
+                id="ruler-range-bar"
+                class="bp-ruler-transition absolute h-2 bg-[#9CC0DF] rounded-sm"
+                style="left: 25%; width: 50%;"
+              ></div>
+
+              <!-- Kecamatan Average Vertical Pin (#8F6014 Kuningan Patok) -->
+              <div
+                id="ruler-avg-pin"
+                class="bp-ruler-transition hidden absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center"
+                style="left: 50%;"
+              >
+                <span class="block w-[2px] h-4 bg-bp-secondary"></span>
+              </div>
+
+              <!-- Predicted Price Dot (#1B4D7E with 2px white ring) -->
+              <div
+                id="ruler-pred-dot"
+                class="bp-ruler-transition absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-bp-accent ring-2 ring-white"
+                style="left: 50%;"
+              ></div>
+            </div>
+
+            <!-- Scale Legend & Numeric Anchors -->
+            <div class="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <div class="flex items-center gap-1.5 text-bp-muted">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-bp-accent shrink-0"></span>
+                <span>Estimasi:</span>
+                <span id="ruler-pred-label" class="font-semibold text-bp-ink tabular-nums">—</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-bp-muted sm:justify-center">
+                <span class="inline-block w-0.5 h-3 bg-bp-secondary shrink-0"></span>
+                <span id="ruler-avg-title">Rata-rata kecamatan:</span>
+                <span id="ruler-avg-label" class="font-semibold text-bp-secondary tabular-nums">—</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-bp-muted sm:justify-end">
+                <span class="inline-block w-3 h-1.5 rounded-sm bg-[#9CC0DF] shrink-0"></span>
+                <span>Margin MAE:</span>
+                <span id="ruler-mae-label" class="font-semibold text-bp-ink tabular-nums">—</span>
+              </div>
+            </div>
+
+            <div
+              id="result-benchmark"
+              class="mt-2.5 text-xs text-bp-muted tabular-nums"
+            >
+              Benchmark kecamatan akan tampil setelah estimasi dihitung.
+            </div>
+          </div>
+
+          <!-- Extrapolation / Floor Warning -->
+          <div
+            id="result-warning"
+            class="hidden mt-4 bg-[#FAF7F2] border border-bp-border border-l-[3px] border-l-bp-secondary rounded-r px-3.5 py-2.5 text-xs text-bp-secondary"
+          ></div>
+        </article>
+
+        <!-- 2. Ringkasan Analisis Harga (/explain-ai) -->
+        <section
+          id="explain-ai-panel"
+          aria-live="polite"
+          class="bg-bp-accentTint border-l-[3px] border-l-bp-accent rounded-r-md p-5"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h3 class="bp-heading-h3 text-bp-ink">Ringkasan analisis harga</h3>
+              <span
+                id="explain-source-badge"
+                class="hidden text-xs px-2 py-0.5 rounded bg-bp-surface border border-bp-border text-bp-muted font-medium"
+              ></span>
+            </div>
+            <button
+              type="button"
+              id="btn-refresh-explain"
+              class="text-xs font-semibold text-bp-accent hover:text-bp-accentHover underline underline-offset-4 disabled:opacity-50"
+            >
+              Buat Ringkasan Analisis
+            </button>
+          </div>
+
+          <!-- State 1: Idle -->
+          <div id="explain-state-idle" class="bp-prose text-sm text-bp-muted">
+            Ringkasan naratif otomatis menjelaskan posisi harga taksiran terhadap benchmark kecamatan dan faktor pendorong utamanya.
+          </div>
+
+          <!-- State 2: Loading Skeleton -->
+          <div id="explain-state-loading" class="hidden space-y-2.5" aria-busy="true">
+            <p class="text-xs text-bp-muted">Menyusun ringkasan analisis...</p>
+            <div class="h-3.5 bp-skeleton" style="width: 92%;"></div>
+            <div class="h-3.5 bp-skeleton" style="width: 80%;"></div>
+            <div class="h-3.5 bp-skeleton" style="width: 58%;"></div>
+          </div>
+
+          <!-- State 3: Loaded Prose -->
+          <div id="explain-state-loaded" class="hidden space-y-3">
+            <p id="explain-narrative" class="bp-prose"></p>
+            <ul id="explain-bullets" class="bp-prose space-y-1.5 text-sm list-disc pl-5 text-bp-ink"></ul>
+            <p
+              id="explain-comparison-note"
+              class="bp-prose text-xs text-bp-muted pt-2 border-t border-bp-border"
+            ></p>
+            <p id="explain-attribution" class="text-xs text-bp-muted"></p>
+          </div>
+
+          <!-- State 4: Error / Fallback (non-apologetic) -->
+          <div id="explain-state-error" class="hidden space-y-2">
+            <p class="bp-prose text-sm text-bp-ink">
+              Ringkasan analisis otomatis belum tersedia. Gunakan grafik kontribusi fitur di bawah untuk melihat faktor pendorong harga.
+            </p>
+            <button
+              type="button"
+              id="btn-retry-explain"
+              class="text-xs font-semibold text-bp-accent hover:text-bp-accentHover underline underline-offset-4"
+            >
+              Coba Lagi
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. Unified 3-Model Comparison Strip -->
+        <section class="bp-panel overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-bp-border flex flex-wrap items-center justify-between gap-2">
+            <h3 class="bp-heading-h3 text-bp-ink">Perbandingan 3 model pada spesifikasi ini</h3>
+            <span class="text-xs text-bp-muted">Pilih kolom untuk mengaktifkan model</span>
+          </div>
+          <div
+            id="predict-model-comparison"
+            class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-bp-border"
+          >
+            <div class="p-4 text-xs text-bp-muted">Memuat perbandingan model...</div>
+          </div>
+        </section>
+
+        <!-- 4. Feature Contribution Bar Chart -->
+        <section class="bp-panel p-5">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h3 class="bp-heading-h3 text-bp-ink">Kontribusi fitur terhadap estimasi</h3>
+              <p class="text-xs text-bp-muted mt-0.5">
+                Pengaruh tiap spesifikasi dari nilai dasar (intercept) menuju harga prediksi model aktif.
+              </p>
+            </div>
+            <span
+              id="predict-intercept-badge"
+              class="text-xs font-medium text-bp-muted tabular-nums bg-bp-canvas border border-bp-border rounded px-2.5 py-1"
+            >
+              Nilai dasar: —
+            </span>
+          </div>
+          <div id="chart-predict-contributions" class="w-full min-h-[280px] h-[300px]"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: EVALUASI & VALIDASI MODEL ==================== -->
+    <section
+      id="tab-evaluate"
+      role="tabpanel"
+      aria-labelledby="nav-tab-evaluate"
+      class="hidden space-y-6"
+    >
+      <!-- Header & Model Switcher -->
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+        <div>
+          <h2 class="bp-heading-h2 text-bp-ink">Evaluasi dan validasi model</h2>
+          <p id="eval-subtitle" class="text-sm text-bp-muted mt-1 max-w-3xl">
+            Perbandingan 3 algoritma regresi pada data uji (split 80:20, validasi silang 5-fold).
+          </p>
+        </div>
+        <div
+          id="eval-model-switcher"
+          class="inline-flex flex-wrap border border-bp-border rounded bg-bp-surface overflow-hidden self-start lg:self-auto"
+          role="group"
+          aria-label="Pilih model evaluasi"
+        ></div>
+      </div>
+
+      <!-- Unified 4-Column Metric Ledger Strip -->
+      <div class="bp-panel overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-bp-border">
+          <div class="p-4 sm:p-5">
+            <div class="text-xs font-medium text-bp-muted">Skor R² (data uji)</div>
+            <div id="kpi-r2" class="bp-kpi-figure text-bp-ink mt-1.5">—</div>
+            <div id="kpi-r2-sub" class="text-xs text-bp-muted tabular-nums mt-1">CV —  Latih —</div>
+          </div>
+          <div class="p-4 sm:p-5">
+            <div class="text-xs font-medium text-bp-muted">Galat absolut (MAE)</div>
+            <div id="kpi-mae" class="bp-kpi-figure text-bp-ink mt-1.5">—</div>
+            <div class="text-xs text-bp-muted mt-1">Selisih rata-rata harga</div>
+          </div>
+          <div class="p-4 sm:p-5">
+            <div class="text-xs font-medium text-bp-muted">Akar galat kuadrat (RMSE)</div>
+            <div id="kpi-rmse" class="bp-kpi-figure text-bp-ink mt-1.5">—</div>
+            <div class="text-xs text-bp-muted mt-1">Kriteria seleksi utama</div>
+          </div>
+          <div class="p-4 sm:p-5">
+            <div class="text-xs font-medium text-bp-muted">Galat relatif (MAPE)</div>
+            <div id="kpi-mape" class="bp-kpi-figure text-bp-ink mt-1.5">—</div>
+            <div class="text-xs text-bp-muted mt-1">Galat terhadap harga aktual</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Model Comparison Table (with Naive Mean Baseline Row) -->
+      <div class="bp-panel overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-bp-border flex flex-wrap items-center justify-between gap-2">
+          <h3 class="bp-heading-h3 text-bp-ink">Tabel perbandingan performa model</h3>
+          <span class="text-xs text-bp-muted">Klik baris model untuk memuat grafik diagnostik</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-bp-border bg-bp-canvas text-xs font-semibold text-bp-muted">
+                <th class="py-2.5 px-4">Model regresi</th>
+                <th class="py-2.5 px-3">Peran</th>
+                <th class="py-2.5 px-3 text-right">Latih R²</th>
+                <th class="py-2.5 px-3 text-right">5-Fold CV R²</th>
+                <th class="py-2.5 px-3 text-right">Uji R²</th>
+                <th class="py-2.5 px-3 text-right">MAE</th>
+                <th class="py-2.5 px-3 text-right">RMSE</th>
+                <th class="py-2.5 px-4 text-right">MAPE</th>
+              </tr>
+            </thead>
+            <tbody id="eval-comparison-tbody" class="divide-y divide-bp-border"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Diagnostic Row 1 (6 : 6): Actual vs Predicted + Residual Plot -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bp-panel p-5">
+          <h3 id="actual-vs-pred-title" class="bp-heading-h3 text-bp-ink">Aktual vs prediksi (data uji)</h3>
+          <p class="text-xs text-bp-muted mt-0.5 mb-2">
+            Titik mendekati garis putus-putus merah (y = x) menandakan selisih prediksi sangat kecil.
+          </p>
+          <div id="chart-actual-vs-pred" class="w-full min-h-[280px] h-[320px]"></div>
+        </div>
+
+        <div class="lg:col-span-6 bp-panel p-5">
+          <h3 class="bp-heading-h3 text-bp-ink">Sebaran residual terhadap harga prediksi</h3>
+          <p class="text-xs text-bp-muted mt-0.5 mb-2">
+            Sebaran acak di sekitar garis nol menguji homoskedastisitas dan ketiadaan bias sistematis.
+          </p>
+          <div id="chart-residuals" class="w-full min-h-[280px] h-[320px]"></div>
+        </div>
+      </div>
+
+      <!-- Diagnostic Row 2 (5 : 7): Residual Distribution + Model Comparison -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bp-panel p-5">
+          <h3 class="bp-heading-h3 text-bp-ink">Distribusi galat residual</h3>
+          <p id="residual-stats-subtitle" class="text-xs text-bp-muted tabular-nums mt-0.5 mb-2">
+            Sebaran galat (aktual dikurangi prediksi) di sekitar nol.
+          </p>
+          <div id="chart-residual-hist" class="w-full min-h-[280px] h-[300px]"></div>
+        </div>
+
+        <div class="lg:col-span-7 bp-panel p-5">
+          <h3 class="bp-heading-h3 text-bp-ink">Perbandingan skor R² dan MAPE antar model</h3>
+          <p class="text-xs text-bp-muted mt-0.5 mb-2">
+            Membandingkan generalisasi Uji R², 5-Fold CV R², dan galat persentase MAPE secara bersamaan.
+          </p>
+          <div id="chart-model-bars" class="w-full min-h-[280px] h-[300px]"></div>
+        </div>
+      </div>
+
+      <!-- Diagnostic Row 3 (8 : 4): Feature Coefficients + Slice Metrics & Artifact Gallery -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 bp-panel p-5">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+            <div>
+              <h3 class="bp-heading-h3 text-bp-ink">Koefisien fitur terstandarisasi (15 teratas)</h3>
+              <p class="text-xs text-bp-muted mt-0.5">
+                Besar dan arah pengaruh setiap fitur pada model regresi aktif (interpretabilitas white-box).
+              </p>
+            </div>
+            <button
+              type="button"
+              id="btn-toggle-coef"
+              aria-expanded="false"
+              aria-controls="coef-table-wrapper"
+              class="text-xs font-semibold text-bp-accent hover:text-bp-accentHover underline underline-offset-4"
+            >
+              Tampilkan tabel koefisien
+            </button>
+          </div>
+          <div id="chart-feature-importance" class="w-full min-h-[320px] h-[400px]"></div>
+
+          <!-- Searchable Full Coefficient Table -->
+          <div id="coef-table-wrapper" class="hidden mt-4 pt-4 border-t border-bp-border space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="coef-search" class="text-xs font-medium text-bp-muted">
+                Filter seluruh koefisien model
+              </label>
+              <input
+                id="coef-search"
+                type="search"
+                placeholder="Cari fitur (mis. Dago, Luas Tanah)..."
+                class="bp-input sm:w-64 py-1.5 text-xs"
+              />
+            </div>
+            <div class="max-h-64 overflow-y-auto border border-bp-border rounded">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-bp-canvas text-bp-muted sticky top-0 border-b border-bp-border">
+                  <tr>
+                    <th class="py-2 px-3 font-semibold">Fitur</th>
+                    <th class="py-2 px-3 font-semibold">Kelompok</th>
+                    <th class="py-2 px-3 font-semibold text-right">Koefisien std (Rp)</th>
+                    <th class="py-2 px-3 font-semibold text-right">Efek per satuan asli</th>
+                  </tr>
+                </thead>
+                <tbody id="coef-table-body" class="divide-y divide-bp-border"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 space-y-5">
+          <!-- Segment Slice Analysis -->
+          <div class="bp-panel overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-bp-border">
+              <h3 class="bp-heading-h3 text-bp-ink">Evaluasi per segmen properti</h3>
+              <p class="text-xs text-bp-muted mt-0.5">Konsistensi akurasi pada Rumah dan Tanah kavling.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-bp-border bg-bp-canvas text-bp-muted">
+                    <th class="py-2 px-4 font-semibold">Segmen</th>
+                    <th class="py-2 px-2.5 font-semibold text-right">N</th>
+                    <th class="py-2 px-2.5 font-semibold text-right">R²</th>
+                    <th class="py-2 px-2.5 font-semibold text-right">MAE</th>
+                    <th class="py-2 px-4 font-semibold text-right">MAPE</th>
+                  </tr>
+                </thead>
+                <tbody id="slice-type-tbody" class="divide-y divide-bp-border"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Artifact PNG Gallery -->
+          <div class="bp-panel p-5">
+            <h3 class="bp-heading-h3 text-bp-ink">Lampiran grafik laporan (PNG 150 DPI)</h3>
+            <p class="text-xs text-bp-muted mt-0.5 mb-3">
+              Tersedia di direktori ml/artifacts untuk dokumentasi makalah dan salindia presentasi.
+            </p>
+            <div id="artifact-links" class="divide-y divide-bp-border border border-bp-border rounded"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: EKSPLORASI DATA (EDA) ==================== -->
+    <section
+      id="tab-eda"
+      role="tabpanel"
+      aria-labelledby="nav-tab-eda"
+      class="hidden space-y-6"
+    >
+      <div>
+        <h2 class="bp-heading-h2 text-bp-ink">Eksplorasi data properti Bandung</h2>
+        <p id="eda-header-sub" class="text-sm text-bp-muted mt-1">
+          Audit kualitas dan sebaran sampel properti pada 12 kecamatan Bandung Raya.
+        </p>
+      </div>
+
+      <!-- Unified 4-Column Dataset Ledger Strip -->
+      <div class="bp-panel overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-bp-border">
+          <div class="p-4 sm:p-5">
+            <div class="text-xs font-medium text-bp-muted">Jumlah sampel</div>
+            <div id="eda-total-samples" class="bp-kpi-figure text-bp-ink mt-1.5">—</div>
+            <div id="eda-missing-note" class="text-xs text-bp-muted mt-1">Audit kelengkapan data</div>
+          </div>
+          <div class="p-4 sm:p-5">
+            <div class="text-xs font-medium text-bp-muted">Rata-rata harga</div>
+            <div id="eda-avg-price" class="bp-kpi-figure text-bp-ink mt-1.5">—</div>
+            <div id="eda-median-price" class="text-xs text-bp-muted tabular-nums mt-1">Median —</div>
+          </div>
+          <div class="p-4 sm:p-5">
+            <div class="text-xs font-medium text-bp-muted">Rentang harga</div>
+            <div id="eda-min-max" class="font-display text-xl font-semibold text-bp-ink tabular-nums mt-2 leading-snug">—</div>
+            <div class="text-xs text-bp-muted mt-1">Minimum hingga maksimum</div>
+          </div>
+          <div class="p-4 sm:p-5">
+            <div class="text-xs font-medium text-bp-muted">Rata-rata dimensi</div>
+            <div id="eda-avg-area" class="bp-kpi-figure text-bp-ink mt-1.5">—</div>
+            <div id="eda-avg-building" class="text-xs text-bp-muted tabular-nums mt-1">Rata-rata luas bangunan</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EDA Row 1 (7 : 5): Kecamatan Ranking + Price Distribution Histogram -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bp-panel p-5">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+            <div>
+              <h3 class="bp-heading-h3 text-bp-ink">Disparitas harga per kecamatan (12 wilayah)</h3>
+              <p class="text-xs text-bp-muted mt-0.5">
+                Perbandingan wilayah Bandung utara (Dago, Setiabudi) hingga koridor selatan dan timur.
+              </p>
+            </div>
+            <div class="inline-flex border border-bp-border rounded overflow-hidden bg-bp-canvas text-xs" role="group" aria-label="Metrik peringkat kecamatan">
+              <button
+                type="button"
+                id="btn-kec-metric-avg"
+                data-kec-metric="avg_price"
+                aria-pressed="true"
+                class="px-2.5 py-1 font-semibold bg-bp-surface text-bp-accent"
+              >
+                Rata-rata harga
+              </button>
+              <button
+                type="button"
+                id="btn-kec-metric-m2"
+                data-kec-metric="price_m2"
+                aria-pressed="false"
+                class="px-2.5 py-1 font-medium text-bp-muted border-l border-bp-border hover:text-bp-ink"
+              >
+                Harga per m²
+              </button>
+            </div>
+          </div>
+          <div id="chart-eda-kecamatan" class="w-full min-h-[340px] h-[380px]"></div>
+        </div>
+
+        <div class="lg:col-span-5 bp-panel p-5">
+          <h3 class="bp-heading-h3 text-bp-ink">Distribusi frekuensi harga properti</h3>
+          <p class="text-xs text-bp-muted mt-0.5 mb-2">
+            Sebaran jumlah properti berdasarkan rentang harga dalam Miliar Rupiah.
+          </p>
+          <div id="chart-eda-hist" class="w-full min-h-[340px] h-[380px]"></div>
+        </div>
+      </div>
+
+      <!-- EDA Row 2 (7 : 5): Correlation Heatmap + Inline Proportion Breakdown -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bp-panel p-5">
+          <h3 class="bp-heading-h3 text-bp-ink">Matriks korelasi fitur numerik (Pearson r)</h3>
+          <p class="text-xs text-bp-muted mt-0.5 mb-2">
+            Hubungan linear antar luas tanah, luas bangunan, jumlah kamar, dan harga properti.
+          </p>
+          <div id="chart-eda-corr" class="w-full min-h-[300px] h-[340px]"></div>
+        </div>
+
+        <div class="lg:col-span-5 bp-panel p-5">
+          <h3 class="bp-heading-h3 text-bp-ink">Komposisi tipe properti dan sertifikat</h3>
+          <p class="text-xs text-bp-muted mt-0.5 mb-4">
+            Proporsi sampel serta perbandingan nilai tengah (median) dan rata-rata harga tiap kategori.
+          </p>
+          <div id="eda-category-cards" class="space-y-5"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Editorial Footer -->
+  <footer class="border-t border-bp-border bg-bp-surface mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-bp-muted">
+      <span class="font-display font-semibold text-bp-ink">BumiPrice</span>
+      <span>Tugas Besar Pengenalan Pola, Regresi Properti Bandung</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // Configuration & Design Tokens
+    // =========================================================================
+    const DEFAULT_API_BASE = window.location.protocol.startsWith('http')
+      ? window.location.origin
+      : 'http://127.0.0.1:8000';
+
+    function resolveApiBase() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const override = params.get('api');
+        if (override && /^https?:\/\/[^/\s]+/i.test(override.trim())) {
+          return override.trim().replace(/\/+$/, '');
+        }
+      } catch (_err) {
+        // Ignore malformed query string
+      }
+      return DEFAULT_API_BASE;
+    }
+
+    const API_BASE = resolveApiBase();
+
+    const BP_PLOTLY_TOKENS = {
+      colors: {
+        primary: '#1B4D7E',
+        primaryMuted: '#94B3D1',
+        secondary: '#8F6014',
+        negative: '#B42334',
+        ink: '#15202B',
+        inkMuted: '#52606D',
+        grid: '#E6ECF1',
+        zeroLine: '#8FA0B0',
+        surface: '#FFFFFF',
+      },
+      heatmapColorscale: [
+        [0.0, '#F3F5F7'],
+        [0.35, '#C9DBEC'],
+        [0.7, '#5B8CBE'],
+        [1.0, '#1B4D7E'],
+      ],
+      baseLayout: {
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        font: {
+          family: '"IBM Plex Sans", system-ui, sans-serif',
+          size: 12,
+          color: '#15202B',
+        },
+        hoverlabel: {
+          bgcolor: '#15202B',
+          bordercolor: '#15202B',
+          font: {
+            family: '"IBM Plex Sans", system-ui, sans-serif',
+            size: 12,
+            color: '#FFFFFF',
+          },
+        },
+        xaxis: {
+          gridcolor: '#E6ECF1',
+          gridwidth: 1,
+          zerolinecolor: '#8FA0B0',
+          zerolinewidth: 1,
+          tickfont: { size: 11, color: '#52606D' },
+          titlefont: { size: 12, color: '#52606D' },
+          automargin: true,
+        },
+        yaxis: {
+          gridcolor: '#E6ECF1',
+          gridwidth: 1,
+          zerolinecolor: '#8FA0B0',
+          zerolinewidth: 1,
+          tickfont: { size: 11, color: '#52606D' },
+          titlefont: { size: 12, color: '#52606D' },
+          automargin: true,
+        },
+        legend: {
+          orientation: 'h',
+          y: 1.12,
+          x: 0,
+          xanchor: 'left',
+          font: { size: 11, color: '#52606D' },
+          bgcolor: 'rgba(0,0,0,0)',
+        },
+      },
+      margins: {
+        scatter: { l: 56, r: 20, t: 28, b: 48 },
+        horizontalBar: { l: 168, r: 58, t: 12, b: 42 },
+        verticalBar: { l: 50, r: 24, t: 24, b: 64 },
+        dualAxis: { l: 50, r: 54, t: 30, b: 44 },
+        heatmap: { l: 128, r: 20, t: 16, b: 76 },
+      },
+      config: {
+        responsive: true,
+        displayModeBar: false,
+      },
+    };
+
+    const PRESETS = {
+      dago: { tipe: 'Rumah', kec: 'Dago', sert: 'SHM', lt: 240, lb: 220, kt: 4, km: 3 },
+      antapani: { tipe: 'Rumah', kec: 'Antapani', sert: 'SHM', lt: 120, lb: 95, kt: 3, km: 2 },
+      buahbatu: { tipe: 'Rumah', kec: 'Buah Batu', sert: 'SHM', lt: 140, lb: 115, kt: 3, km: 2 },
+      bojongsoang: { tipe: 'Tanah', kec: 'Bojongsoang', sert: 'HGB', lt: 200, lb: 0, kt: 0, km: 0 },
+    };
+
+    // Application State
+    let metricsCache = null;
+    let edaCache = null;
+    const featureImportanceCache = {};
+    let activeTab = 'predict';
+    let evalTabRendered = false;
+    let edaTabRendered = false;
+    let selectedEvalModelKey = null;
+    let edaKecMetric = 'avg_price';
+    let lastPredictPayload = null;
+    let currentCoefList = [];
+    let explainRequestSeq = 0;
+
+    // =========================================================================
+    // Safe Formatting, Escaping & Error Utilities
+    // =========================================================================
+    function escapeHtml(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatDecimalID(value, digits = 2) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return '—';
+      return num.toFixed(digits).replace('.', ',');
+    }
+
+    function formatCompactIDR(value) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return '—';
+      const abs = Math.abs(num);
+      const sign = num < 0 ? '-' : '';
+      if (abs >= 1e9) {
+        return `${sign}Rp ${(abs / 1e9).toFixed(2).replace('.', ',')} Miliar`;
+      }
+      if (abs >= 1e6) {
+        return `${sign}Rp ${(abs / 1e6).toFixed(1).replace('.', ',')} Juta`;
+      }
+      return `${sign}Rp ${Math.round(abs).toLocaleString('id-ID')}`;
+    }
+
+    function formatShortIDR(value) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return '—';
+      const abs = Math.abs(num);
+      const sign = num < 0 ? '-' : '';
+      if (abs >= 1e9) {
+        return `${sign}Rp ${(abs / 1e9).toFixed(2).replace('.', ',')} M`;
+      }
+      if (abs >= 1e6) {
+        return `${sign}Rp ${(abs / 1e6).toFixed(1).replace('.', ',')} Jt`;
+      }
+      return `${sign}Rp ${Math.round(abs).toLocaleString('id-ID')}`;
+    }
+
+    function formatExactIDR(value) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return '—';
+      const sign = num < 0 ? '-' : '';
+      return `${sign}Rp ${Math.round(Math.abs(num)).toLocaleString('id-ID')}`;
+    }
+
+    function clamp(val, min, max) {
+      return Math.min(max, Math.max(min, val));
+    }
+
+    function buildPlotlyLayout(overrides = {}) {
+      const base = BP_PLOTLY_TOKENS.baseLayout;
+      return {
+        ...base,
+        ...overrides,
+        font: { ...base.font, ...(overrides.font || {}) },
+        hoverlabel: { ...base.hoverlabel, ...(overrides.hoverlabel || {}) },
+        xaxis: { ...base.xaxis, ...(overrides.xaxis || {}) },
+        yaxis: { ...base.yaxis, ...(overrides.yaxis || {}) },
+        legend: { ...base.legend, ...(overrides.legend || {}) },
+      };
+    }
+
+    async function parseApiError(res, fallbackMessage) {
+      try {
+        const text = await res.text();
+        if (!text) return fallbackMessage;
+        const data = JSON.parse(text);
+        if (data && typeof data.message === 'string' && data.message.trim()) {
+          return data.message.trim();
+        }
+        if (data && Array.isArray(data.detail)) {
+          const joined = data.detail
+            .map((item) => {
+              if (item && typeof item.msg === 'string') return item.msg;
+              return String(item);
+            })
+            .filter(Boolean)
+            .join('; ');
+          if (joined) return joined;
+        }
+        if (data && typeof data.detail === 'string' && data.detail.trim()) {
+          return data.detail.trim();
+        }
+        return fallbackMessage;
+      } catch (_err) {
+        return `${fallbackMessage} (HTTP ${res.status})`;
+      }
+    }
+
+    function showGlobalError(msg) {
+      const box = document.getElementById('global-error');
+      document.getElementById('global-error-msg').textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideGlobalError() {
+      document.getElementById('global-error').classList.add('hidden');
+    }
+
+    function showFormError(msg) {
+      const el = document.getElementById('form-error');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function clearFormError() {
+      const el = document.getElementById('form-error');
+      el.textContent = '';
+      el.classList.add('hidden');
+    }
+
+    function resizeVisiblePlotlyCharts(tabId) {
+      const panel = document.getElementById(`tab-${tabId}`);
+      if (!panel || panel.classList.contains('hidden')) return;
+      requestAnimationFrame(() => {
+        panel.querySelectorAll('.js-plotly-plot').forEach((chartEl) => {
+          if (window.Plotly && Plotly.Plots && typeof Plotly.Plots.resize === 'function') {
+            Plotly.Plots.resize(chartEl);
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // Tab Navigation (Lazy Rendering + Explicit Plotly.Plots.resize)
+    // =========================================================================
+    function switchTab(target) {
+      activeTab = target;
+      document.querySelectorAll('.bp-tab-btn').forEach((btn) => {
+        btn.setAttribute('aria-selected', String(btn.dataset.tab === target));
+      });
+
+      ['predict', 'evaluate', 'eda'].forEach((id) => {
+        document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== target);
+      });
+
+      if (target === 'evaluate' && metricsCache && !evalTabRendered) {
+        renderEvaluationTab();
+      } else if (target === 'eda' && edaCache && !edaTabRendered) {
+        renderEdaTab();
+      }
+
+      resizeVisiblePlotlyCharts(target);
+    }
+
+    document.querySelectorAll('.bp-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => resizeVisiblePlotlyCharts(activeTab), 100);
+    });
+
+    // =========================================================================
+    // Tab 1: Form Controls, Validation & Presets
+    // =========================================================================
+    function setTipeProperti(tipe) {
+      const isRumah = tipe === 'Rumah';
+      document.getElementById('input-tipe').value = isRumah ? 'Rumah' : 'Tanah';
+
+      document.getElementById('btn-tipe-rumah').setAttribute('aria-pressed', String(isRumah));
+      document.getElementById('btn-tipe-tanah').setAttribute('aria-pressed', String(!isRumah));
+
+      const lb = document.getElementById('input-luas-bangunan');
+      const kt = document.getElementById('input-kt');
+      const km = document.getElementById('input-km');
+      const note = document.getElementById('tanah-note');
+
+      lb.min = isRumah ? '1' : '0';
+
+      if (!isRumah) {
+        lb.value = 0;
+        kt.value = 0;
+        km.value = 0;
+        lb.disabled = true;
+        kt.disabled = true;
+        km.disabled = true;
+        note.classList.remove('hidden');
+      } else {
+        lb.disabled = false;
+        kt.disabled = false;
+        km.disabled = false;
+        if (Number(lb.value) <= 0) lb.value = 110;
+        if (Number(kt.value) <= 0) kt.value = 3;
+        if (Number(km.value) <= 0) km.value = 2;
+        note.classList.add('hidden');
+      }
+    }
+
+    function setSertifikat(sert) {
+      const isShm = sert === 'SHM';
+      document.getElementById('input-sertifikat').value = isShm ? 'SHM' : 'HGB';
+      document.getElementById('btn-sert-shm').setAttribute('aria-pressed', String(isShm));
+      document.getElementById('btn-sert-hgb').setAttribute('aria-pressed', String(!isShm));
+    }
+
+    function markActivePreset(presetName) {
+      document.querySelectorAll('.bp-preset-btn').forEach((btn) => {
+        btn.dataset.active = String(btn.dataset.preset === presetName);
+      });
+    }
+
+    function ensureKecamatanOption(kecamatanName) {
+      const kecSelect = document.getElementById('input-kecamatan');
+      const exists = Array.from(kecSelect.options).some((opt) => opt.value === kecamatanName);
+      if (!exists) {
+        const opt = document.createElement('option');
+        opt.value = kecamatanName;
+        opt.textContent = kecamatanName;
+        kecSelect.appendChild(opt);
+      }
+      kecSelect.value = kecamatanName;
+    }
+
+    function applyPreset(name) {
+      const p = PRESETS[name];
+      if (!p) return;
+      clearFormError();
+      markActivePreset(name);
+      setTipeProperti(p.tipe);
+      ensureKecamatanOption(p.kec);
+      setSertifikat(p.sert);
+      document.getElementById('input-luas-tanah').value = p.lt;
+      document.getElementById('input-luas-bangunan').value = p.lb;
+      document.getElementById('input-kt').value = p.kt;
+      document.getElementById('input-km').value = p.km;
+      runPrediction();
+    }
+
+    // Event bindings for form toggles & presets (no inline onclick)
+    document.getElementById('preset-buttons').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-preset]');
+      if (btn) applyPreset(btn.dataset.preset);
+    });
+
+    document.getElementById('btn-tipe-rumah').addEventListener('click', () => {
+      markActivePreset('');
+      setTipeProperti('Rumah');
+    });
+    document.getElementById('btn-tipe-tanah').addEventListener('click', () => {
+      markActivePreset('');
+      setTipeProperti('Tanah');
+    });
+    document.getElementById('btn-sert-shm').addEventListener('click', () => {
+      markActivePreset('');
+      setSertifikat('SHM');
+    });
+    document.getElementById('btn-sert-hgb').addEventListener('click', () => {
+      markActivePreset('');
+      setSertifikat('HGB');
+    });
+
+    function collectAndValidatePayload() {
+      const tipe = document.getElementById('input-tipe').value;
+      const isRumah = tipe === 'Rumah';
+      const kecamatan = document.getElementById('input-kecamatan').value;
+      const sertifikat = document.getElementById('input-sertifikat').value;
+      const lt = Number(document.getElementById('input-luas-tanah').value);
+      const lb = isRumah ? Number(document.getElementById('input-luas-bangunan').value) : 0;
+      const kt = isRumah ? Number(document.getElementById('input-kt').value) : 0;
+      const km = isRumah ? Number(document.getElementById('input-km').value) : 0;
+      const modelChoice = document.getElementById('input-model').value;
+
+      if (!kecamatan) {
+        return { error: 'Pilih kecamatan terlebih dahulu.' };
+      }
+      if (!Number.isFinite(lt) || lt <= 0 || lt > 10000) {
+        return { error: 'Luas tanah harus bernilai lebih dari 0 hingga 10.000 m².' };
+      }
+      if (isRumah && (!Number.isFinite(lb) || lb <= 0 || lb > 10000)) {
+        return { error: 'Untuk tipe Rumah, luas bangunan harus bernilai antara 1 hingga 10.000 m².' };
+      }
+      if (!Number.isFinite(kt) || !Number.isInteger(kt) || kt < 0 || kt > 30) {
+        return { error: 'Jumlah kamar tidur harus berupa bilangan bulat antara 0 hingga 30.' };
+      }
+      if (!Number.isFinite(km) || !Number.isInteger(km) || km < 0 || km > 30) {
+        return { error: 'Jumlah kamar mandi harus berupa bilangan bulat antara 0 hingga 30.' };
+      }
+
+      return {
+        payload: {
+          kecamatan,
+          luas_tanah_m2: lt,
+          luas_bangunan_m2: lb,
+          kamar_tidur: kt,
+          kamar_mandi: km,
+          sertifikat,
+          tipe_properti: tipe,
+          model_name: modelChoice ? modelChoice : null,
+        },
+      };
+    }
+
+    // =========================================================================
+    // Tab 1: Prediction Execution & Appraisal Dossier Rendering
+    // =========================================================================
+    async function runPrediction() {
+      clearFormError();
+      const validation = collectAndValidatePayload();
+      if (validation.error) {
+        showFormError(validation.error);
+        return;
+      }
+
+      const payload = validation.payload;
+      lastPredictPayload = payload;
+
+      const btn = document.getElementById('btn-predict');
+      btn.disabled = true;
+      btn.textContent = 'Menghitung estimasi...';
+
+      try {
+        const res = await fetch(`${API_BASE}/predict`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const errMsg = await parseApiError(res, 'Validasi spesifikasi properti gagal.');
+          showFormError(errMsg);
+          return;
+        }
+
+        const data = await res.json();
+        hideGlobalError();
+        renderPredictionResult(data);
+        // Trigger /explain-ai asynchronously without blocking numeric prediction output
+        requestExplainAI(payload);
+      } catch (err) {
+        showFormError(
+          `Permintaan estimasi gagal diproses. Periksa koneksi ke backend BumiPrice (${err.message}).`
+        );
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Hitung Estimasi Harga';
+      }
+    }
+
+    function updateValuationRuler(data) {
+      const pred = Number(data.predicted_price_rp);
+      const low = Number(data.confidence_range_rp && data.confidence_range_rp.low_rp);
+      const high = Number(data.confidence_range_rp && data.confidence_range_rp.high_rp);
+      const mae = Number(data.confidence_range_rp && data.confidence_range_rp.margin_mae_rp);
+      const bench = data.kecamatan_benchmark;
+      const avg = bench ? Number(bench.avg_price_rp) : NaN;
+
+      document.getElementById('ruler-pred-label').textContent = formatShortIDR(pred);
+      document.getElementById('ruler-mae-label').textContent = `± ${formatShortIDR(mae)}`;
+
+      const values = [low, pred, high].filter((v) => Number.isFinite(v));
+      if (Number.isFinite(avg)) values.push(avg);
+
+      const minData = values.length ? Math.min(...values) : 0;
+      const maxData = values.length ? Math.max(...values) : 1;
+      const span = Math.max(maxData - minData, Number.isFinite(mae) ? mae * 2 : 1e8, 1);
+      const scaleMin = Math.max(0, minData - span * 0.14);
+      const scaleMax = maxData + span * 0.14;
+      const totalSpan = Math.max(scaleMax - scaleMin, 1);
+
+      const toPct = (v) => clamp(((v - scaleMin) / totalSpan) * 100, 5, 95);
+
+      const lowPct = Number.isFinite(low) ? toPct(low) : 25;
+      const highPct = Number.isFinite(high) ? toPct(high) : 75;
+      const predPct = Number.isFinite(pred) ? toPct(pred) : 50;
+
+      const rangeBar = document.getElementById('ruler-range-bar');
+      rangeBar.style.left = `${lowPct}%`;
+      rangeBar.style.width = `${Math.max(4, highPct - lowPct)}%`;
+
+      document.getElementById('ruler-pred-dot').style.left = `${predPct}%`;
+
+      const avgPin = document.getElementById('ruler-avg-pin');
+      const avgTitle = document.getElementById('ruler-avg-title');
+      const avgLabel = document.getElementById('ruler-avg-label');
+      const benchEl = document.getElementById('result-benchmark');
+
+      if (bench && Number.isFinite(avg)) {
+        const avgPct = toPct(avg);
+        avgPin.style.left = `${avgPct}%`;
+        avgPin.classList.remove('hidden');
+        avgTitle.textContent = `Rata-rata ${bench.kecamatan}:`;
+        avgLabel.textContent = formatShortIDR(avg);
+
+        const diffPct = avg > 0 ? ((pred - avg) / avg) * 100 : 0;
+        const relWord = diffPct >= 0 ? 'di atas' : 'di bawah';
+        benchEl.textContent =
+          `Posisi taksiran ${formatDecimalID(Math.abs(diffPct), 1)}% ${relWord} rata-rata ${bench.kecamatan} ` +
+          `(${formatCompactIDR(bench.avg_price_rp)}, rerata tanah ${formatShortIDR(bench.avg_price_per_m2_rp)}/m² dari ${bench.count} sampel).`;
+      } else {
+        avgPin.classList.add('hidden');
+        avgTitle.textContent = 'Rata-rata kecamatan:';
+        avgLabel.textContent = '—';
+        benchEl.textContent = 'Data pembanding kecamatan tidak tersedia.';
+      }
+
+      const container = document.getElementById('valuation-ruler-container');
+      container.setAttribute(
+        'aria-label',
+        `Estimasi ${formatCompactIDR(pred)}, rentang wajar ${formatCompactIDR(low)} hingga ${formatCompactIDR(high)}` +
+          (bench ? `, rata-rata ${bench.kecamatan} ${formatCompactIDR(avg)}` : '')
+      );
+    }
+
+    function renderPredictionResult(data) {
+      const inp = data.input || {};
+      const isTanah = inp.tipe_properti === 'Tanah';
+      const specText = isTanah
+        ? `Tanah kavling, ${inp.kecamatan}, LT ${inp.luas_tanah_m2} m², sertifikat ${inp.sertifikat}`
+        : `Rumah, ${inp.kecamatan}, LT ${inp.luas_tanah_m2} m², LB ${inp.luas_bangunan_m2} m², ${inp.kamar_tidur} KT, ${inp.kamar_mandi} KM, ${inp.sertifikat}`;
+
+      document.getElementById('result-spec-summary').textContent = specText;
+      document.getElementById('result-model-name').textContent = data.active_model.display_name;
+      document.getElementById('result-best-tag').classList.toggle('hidden', !data.active_model.is_best_model);
+
+      document.getElementById('result-price-compact').textContent = formatCompactIDR(data.predicted_price_rp);
+      document.getElementById('result-price-exact').textContent = formatExactIDR(data.predicted_price_rp);
+      document.getElementById('result-price-per-m2').textContent =
+        `${formatShortIDR(data.price_per_m2_tanah_rp)} / m²`;
+
+      document.getElementById('result-range').textContent =
+        `${formatShortIDR(data.confidence_range_rp.low_rp)} hingga ${formatShortIDR(data.confidence_range_rp.high_rp)}`;
+
+      updateValuationRuler(data);
+
+      const warnEl = document.getElementById('result-warning');
+      if (data.warning) {
+        warnEl.textContent = data.warning;
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.textContent = '';
+        warnEl.classList.add('hidden');
+      }
+
+      // 3-model unified comparison strip (safe escaping + data-model-key)
+      const compContainer = document.getElementById('predict-model-comparison');
+      compContainer.innerHTML = (data.model_comparisons || [])
+        .map((m) => {
+          const selectedCls = m.is_selected
+            ? 'bg-bp-accentTint border-t-2 border-t-bp-accent'
+            : 'bg-bp-surface hover:bg-bp-canvas';
+          return `
+            <button
+              type="button"
+              data-model-key="${escapeHtml(m.model_key)}"
+              class="text-left p-4 transition-colors duration-150 ${selectedCls}"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold ${m.is_selected ? 'text-bp-accent' : 'text-bp-ink'}">
+                  ${escapeHtml(m.short_name)}
+                </span>
+                ${
+                  m.is_best
+                    ? '<span class="text-[11px] font-medium px-1.5 py-0.5 rounded border border-bp-accent/30 bg-bp-surface text-bp-accent">Terbaik</span>'
+                    : ''
+                }
+              </div>
+              <div class="font-display text-lg font-semibold text-bp-ink tabular-nums mt-1.5">
+                ${escapeHtml(formatCompactIDR(m.predicted_price_rp))}
+              </div>
+              <div class="flex items-center justify-between text-xs text-bp-muted tabular-nums mt-1">
+                <span>R² ${escapeHtml(formatDecimalID(m.test_r2, 3))}</span>
+                <span>MAPE ${escapeHtml(formatDecimalID(m.test_mape, 1))}%</span>
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+
+      // Feature contributions bar chart (reconciled with other_contributions_rp when present)
+      const exp = data.explanation || { intercept_rp: 0, top_contributions: [] };
+      document.getElementById('predict-intercept-badge').textContent =
+        `Nilai dasar (intercept): ${formatCompactIDR(exp.intercept_rp)}`;
+
+      const rawContribs = Array.isArray(exp.top_contributions) ? [...exp.top_contributions] : [];
+      const otherRp = Number(exp.other_contributions_rp);
+      if (Number.isFinite(otherRp) && Math.abs(otherRp) >= 1e5) {
+        rawContribs.push({
+          raw_feature: '__other__',
+          label: 'Fitur lainnya',
+          impact_rp: otherRp,
+          abs_impact_rp: Math.abs(otherRp),
+          isOther: true,
+        });
+      }
+
+      const ordered = rawContribs.reverse();
+      const labels = ordered.map((c) => c.label);
+      const valsM = ordered.map((c) => Number(c.impact_rp) / 1e6);
+      const colors = ordered.map((c) => {
+        if (c.isOther) return BP_PLOTLY_TOKENS.colors.primaryMuted;
+        return Number(c.impact_rp) >= 0
+          ? BP_PLOTLY_TOKENS.colors.primary
+          : BP_PLOTLY_TOKENS.colors.negative;
+      });
+
+      Plotly.newPlot(
+        'chart-predict-contributions',
+        [
+          {
+            type: 'bar',
+            orientation: 'h',
+            x: valsM,
+            y: labels,
+            marker: { color: colors },
+            text: valsM.map((v) => `${v >= 0 ? '+' : ''}${formatDecimalID(v, 0)} Jt`),
+            textposition: 'outside',
+            cliponaxis: false,
+            hovertemplate: '<b>%{y}</b><br>Kontribusi: %{x:+.1f} Juta Rp<extra></extra>',
+          },
+        ],
+        buildPlotlyLayout({
+          margin: BP_PLOTLY_TOKENS.margins.horizontalBar,
+          xaxis: {
+            title: 'Kontribusi terhadap harga (Juta Rp)',
+            zeroline: true,
+            zerolinecolor: BP_PLOTLY_TOKENS.colors.zeroLine,
+          },
+          yaxis: { automargin: true },
+        }),
+        BP_PLOTLY_TOKENS.config
+      );
+    }
+
+    // Delegated click handler on 3-model comparison strip
+    document.getElementById('predict-model-comparison').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-model-key]');
+      if (!btn) return;
+      const modelKey = btn.dataset.modelKey;
+      const select = document.getElementById('input-model');
+      if (Array.from(select.options).some((opt) => opt.value === modelKey)) {
+        select.value = modelKey;
+        runPrediction();
+      }
+    });
+
+    document.getElementById('predict-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runPrediction();
+    });
+
+    // =========================================================================
+    // Tab 1: AI / Academic Narrative Panel (/explain-ai) — 4 Explicit States
+    // =========================================================================
+    function setExplainState(state) {
+      document.getElementById('explain-state-idle').classList.toggle('hidden', state !== 'idle');
+      document.getElementById('explain-state-loading').classList.toggle('hidden', state !== 'loading');
+      document.getElementById('explain-state-loaded').classList.toggle('hidden', state !== 'loaded');
+      document.getElementById('explain-state-error').classList.toggle('hidden', state !== 'error');
+
+      const refreshBtn = document.getElementById('btn-refresh-explain');
+      if (state === 'loading') {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = 'Menyusun...';
+      } else if (state === 'loaded') {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = 'Perbarui Analisis';
+      } else {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = 'Buat Ringkasan Analisis';
+      }
+    }
+
+    async function requestExplainAI(payload) {
+      if (!payload) return;
+      const seq = ++explainRequestSeq;
+      setExplainState('loading');
+
+      try {
+        const res = await fetch(`${API_BASE}/explain-ai`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (seq !== explainRequestSeq) return;
+
+        if (!res.ok) {
+          setExplainState('error');
+          return;
+        }
+
+        const data = await res.json();
+        if (seq !== explainRequestSeq) return;
+
+        document.getElementById('explain-narrative').textContent = data.narrative_summary || '';
+
+        const bulletList = document.getElementById('explain-bullets');
+        bulletList.textContent = '';
+        (Array.isArray(data.bullet_insights) ? data.bullet_insights : []).forEach((item) => {
+          const li = document.createElement('li');
+          li.textContent = String(item);
+          bulletList.appendChild(li);
+        });
+
+        const compNote = document.getElementById('explain-comparison-note');
+        compNote.textContent = data.model_comparison_note || '';
+        compNote.classList.toggle('hidden', !data.model_comparison_note);
+
+        const isOpenAI = data.source === 'openai_responses_api';
+        const badge = document.getElementById('explain-source-badge');
+        badge.textContent = isOpenAI
+          ? 'OpenAI Responses API'
+          : 'Analisis Akademis Deterministik';
+        badge.classList.remove('hidden');
+
+        document.getElementById('explain-attribution').textContent =
+          `Disusun dari koefisien ${data.active_model_name} dan statistik kecamatan (${data.model_used_for_narrative || 'mesin lokal'}).`;
+
+        setExplainState('loaded');
+      } catch (_err) {
+        if (seq !== explainRequestSeq) return;
+        setExplainState('error');
+      }
+    }
+
+    document.getElementById('btn-refresh-explain').addEventListener('click', () => {
+      if (lastPredictPayload) {
+        requestExplainAI(lastPredictPayload);
+      } else {
+        runPrediction();
+      }
+    });
+
+    document.getElementById('btn-retry-explain').addEventListener('click', () => {
+      if (lastPredictPayload) requestExplainAI(lastPredictPayload);
+    });
+
+    // =========================================================================
+    // Tab 2: Evaluasi & Validasi Model
+    // =========================================================================
+    async function loadFeatureImportanceForModel(modelKey) {
+      if (featureImportanceCache[modelKey]) {
+        return featureImportanceCache[modelKey];
+      }
+      try {
+        const res = await fetch(
+          `${API_BASE}/feature-importance?model=${encodeURIComponent(modelKey)}`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          featureImportanceCache[modelKey] = data;
+          return data;
+        }
+      } catch (_err) {
+        // Fallback to metricsCache below
+      }
+      const fallbackModel = metricsCache && metricsCache.models && metricsCache.models[modelKey];
+      return fallbackModel
+        ? { coefficients: fallbackModel.coefficients || [], intercept_rp: fallbackModel.intercept }
+        : { coefficients: [], intercept_rp: 0 };
+    }
+
+    function renderCoefficientTable(filterQuery = '') {
+      const q = filterQuery.trim().toLowerCase();
+      const filtered = q
+        ? currentCoefList.filter(
+            (c) =>
+              String(c.label || '').toLowerCase().includes(q) ||
+              String(c.group || '').toLowerCase().includes(q)
+          )
+        : currentCoefList;
+
+      const tbody = document.getElementById('coef-table-body');
+      if (!filtered.length) {
+        tbody.innerHTML =
+          '<tr><td colspan="4" class="py-3 px-3 text-center text-bp-muted">Tidak ada fitur yang sesuai filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((c) => {
+          const coefVal = Number(c.coefficient);
+          const colorCls = coefVal >= 0 ? 'text-bp-accent' : 'text-bp-negative';
+          const unitEffect =
+            c.raw_unit_effect_rp !== null && c.raw_unit_effect_rp !== undefined
+              ? `${formatShortIDR(c.raw_unit_effect_rp)} / satuan`
+              : '—';
+          return `
+            <tr class="hover:bg-bp-canvas">
+              <td class="py-2 px-3 font-medium text-bp-ink">${escapeHtml(c.label)}</td>
+              <td class="py-2 px-3 text-bp-muted">${escapeHtml(c.group)}</td>
+              <td class="py-2 px-3 text-right tabular-nums font-medium ${colorCls}">
+                ${escapeHtml(formatExactIDR(coefVal))}
+              </td>
+              <td class="py-2 px-3 text-right tabular-nums text-bp-muted">
+                ${escapeHtml(unitEffect)}
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function renderFeatureImportanceChart(coefficients) {
+      const list = Array.isArray(coefficients) ? coefficients : [];
+      currentCoefList = list;
+      renderCoefficientTable(document.getElementById('coef-search').value || '');
+
+      const top15 = list.slice(0, 15).reverse();
+      const valsM = top15.map((c) => Number(c.coefficient) / 1e6);
+
+      Plotly.newPlot(
+        'chart-feature-importance',
+        [
+          {
+            type: 'bar',
+            orientation: 'h',
+            x: valsM,
+            y: top15.map((c) => c.label),
+            marker: {
+              color: valsM.map((v) =>
+                v >= 0 ? BP_PLOTLY_TOKENS.colors.primary : BP_PLOTLY_TOKENS.colors.negative
+              ),
+            },
+            text: valsM.map((v) => `${v >= 0 ? '+' : ''}${formatDecimalID(v, 0)} Jt`),
+            textposition: 'outside',
+            cliponaxis: false,
+            hovertemplate: '<b>%{y}</b><br>Koefisien terstandarisasi: %{x:+,.1f} Juta Rp<extra></extra>',
+          },
+        ],
+        buildPlotlyLayout({
+          margin: BP_PLOTLY_TOKENS.margins.horizontalBar,
+          xaxis: {
+            title: 'Koefisien terstandarisasi (Juta Rp)',
+            zeroline: true,
+            zerolinecolor: BP_PLOTLY_TOKENS.colors.zeroLine,
+          },
+          yaxis: { automargin: true },
+        }),
+        BP_PLOTLY_TOKENS.config
+      );
+    }
+
+    async function renderEvaluationTab() {
+      if (!metricsCache) return;
+      evalTabRendered = true;
+
+      const bestKey = metricsCache.best_model_key;
+      if (!selectedEvalModelKey || !metricsCache.models[selectedEvalModelKey]) {
+        selectedEvalModelKey = bestKey;
+      }
+
+      const meta = metricsCache.metadata;
+      document.getElementById('eval-subtitle').textContent =
+        `Perbandingan 3 algoritma regresi pada ${meta.test_rows} data uji (split ${meta.split_ratio} dari ${meta.total_rows} sampel, ${meta.cv_folds}-fold cross-validation).`;
+
+      // Model Switcher (data-eval-model, no inline onclick)
+      const switcher = document.getElementById('eval-model-switcher');
+      switcher.innerHTML = metricsCache.summary_table
+        .map((m, idx) => {
+          const active = m.key === selectedEvalModelKey;
+          const borderLeft = idx > 0 ? 'border-l border-bp-border' : '';
+          const stateCls = active
+            ? 'bg-bp-accent text-white font-semibold'
+            : 'bg-bp-surface text-bp-muted hover:text-bp-ink font-medium';
+          return `
+            <button
+              type="button"
+              data-eval-model="${escapeHtml(m.key)}"
+              aria-pressed="${String(active)}"
+              class="px-3.5 py-2 text-xs transition-colors duration-150 ${borderLeft} ${stateCls}"
+            >
+              ${escapeHtml(m.short_name)}${m.is_best ? ' (Terbaik)' : ''}
+            </button>
+          `;
+        })
+        .join('');
+
+      // Comparison Table + Naive Mean Baseline Comparator Row
+      const naive = metricsCache.naive_baseline;
+      const naiveMetrics = naive && naive.test_metrics ? naive.test_metrics : null;
+
+      const modelRowsHtml = metricsCache.summary_table
+        .map((m) => {
+          const isSelected = m.key === selectedEvalModelKey;
+          const rowCls = isSelected
+            ? 'bg-bp-accentTint'
+            : 'bg-bp-surface hover:bg-bp-canvas';
+          const leftBar = isSelected ? 'border-l-[3px] border-l-bp-accent' : 'border-l-[3px] border-l-transparent';
+          return `
+            <tr
+              data-eval-model="${escapeHtml(m.key)}"
+              tabindex="0"
+              role="button"
+              aria-pressed="${String(isSelected)}"
+              class="cursor-pointer transition-colors duration-150 ${rowCls}"
+            >
+              <td class="py-3 px-4 font-semibold text-bp-ink ${leftBar}">
+                <span>${escapeHtml(m.display_name)}</span>
+                ${
+                  m.is_best
+                    ? '<span class="ml-2 px-1.5 py-0.5 rounded border border-bp-accent/30 bg-bp-surface text-[11px] font-medium text-bp-accent">Terbaik</span>'
+                    : ''
+                }
+              </td>
+              <td class="py-3 px-3 text-xs text-bp-muted">${escapeHtml(m.role)}</td>
+              <td class="py-3 px-3 text-right tabular-nums text-xs text-bp-ink">${escapeHtml(formatDecimalID(m.train_r2, 4))}</td>
+              <td class="py-3 px-3 text-right tabular-nums text-xs text-bp-ink">
+                ${escapeHtml(formatDecimalID(m.cv_r2_mean, 4))}
+                <span class="text-bp-muted">±${escapeHtml(formatDecimalID(m.cv_r2_std, 3))}</span>
+              </td>
+              <td class="py-3 px-3 text-right tabular-nums font-semibold text-bp-accent">${escapeHtml(formatDecimalID(m.test_r2, 4))}</td>
+              <td class="py-3 px-3 text-right tabular-nums text-xs text-bp-ink">${escapeHtml(formatShortIDR(m.mae))}</td>
+              <td class="py-3 px-3 text-right tabular-nums text-xs text-bp-ink">${escapeHtml(formatShortIDR(m.rmse))}</td>
+              <td class="py-3 px-4 text-right tabular-nums text-xs font-semibold text-bp-ink">${escapeHtml(formatDecimalID(m.mape, 2))}%</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      const naiveRowHtml = naiveMetrics
+        ? `
+          <tr class="bg-bp-canvas/70 border-t-2 border-t-bp-border text-bp-muted">
+            <td class="py-2.5 px-4 font-medium border-l-[3px] border-l-transparent">
+              Pembanding ${escapeHtml(naive.display_name || 'Naive Mean Baseline')}
+            </td>
+            <td class="py-2.5 px-3 text-xs">DummyRegressor</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">—</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">—</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">${escapeHtml(formatDecimalID(naiveMetrics.r2, 4))}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">${escapeHtml(formatShortIDR(naiveMetrics.mae))}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">${escapeHtml(formatShortIDR(naiveMetrics.rmse))}</td>
+            <td class="py-2.5 px-4 text-right tabular-nums text-xs">${escapeHtml(formatDecimalID(naiveMetrics.mape, 2))}%</td>
+          </tr>
+        `
+        : '';
+
+      document.getElementById('eval-comparison-tbody').innerHTML = modelRowsHtml + naiveRowHtml;
+
+      // Metric Ledger Strip
+      const activeData = metricsCache.models[selectedEvalModelKey];
+      const tm = activeData.test_metrics;
+      document.getElementById('kpi-r2').textContent = formatDecimalID(tm.r2, 4);
+      document.getElementById('kpi-r2-sub').textContent =
+        `CV ${formatDecimalID(activeData.cv_metrics.cv_r2_mean, 4)}   Latih ${formatDecimalID(activeData.train_metrics.r2, 4)}`;
+      document.getElementById('kpi-mae').textContent = formatCompactIDR(tm.mae);
+      document.getElementById('kpi-rmse').textContent = formatCompactIDR(tm.rmse);
+      document.getElementById('kpi-mape').textContent = `${formatDecimalID(tm.mape, 2)}%`;
+
+      // Diagnostic Scatter Points (guarded against empty pts)
+      const pts = Array.isArray(activeData.test_predictions) ? activeData.test_predictions : [];
+      document.getElementById('actual-vs-pred-title').textContent =
+        `Aktual vs prediksi (data uji, n = ${pts.length})`;
+
+      const rumahPts = pts.filter((p) => p.tipe_properti === 'Rumah');
+      const tanahPts = pts.filter((p) => p.tipe_properti === 'Tanah');
+
+      const allVals = pts.flatMap((p) => [p.actual_rp / 1e9, p.predicted_rp / 1e9]).filter(Number.isFinite);
+      const minV = allVals.length ? Math.min(...allVals) : 0;
+      const maxV = allVals.length ? Math.max(...allVals) : 1;
+
+      const predVals = pts.map((p) => p.predicted_rp / 1e9).filter(Number.isFinite);
+      const predMin = predVals.length ? Math.min(...predVals) : 0;
+      const predMax = predVals.length ? Math.max(...predVals) : 1;
+
+      // 1. Actual vs Predicted
+      Plotly.newPlot(
+        'chart-actual-vs-pred',
+        [
+          {
+            name: 'Rumah',
+            type: 'scatter',
+            mode: 'markers',
+            x: rumahPts.map((p) => p.actual_rp / 1e9),
+            y: rumahPts.map((p) => p.predicted_rp / 1e9),
+            text: rumahPts.map((p) => `${p.kecamatan} (${p.luas_tanah_m2}/${p.luas_bangunan_m2} m²)`),
+            marker: {
+              color: BP_PLOTLY_TOKENS.colors.primary,
+              symbol: 'circle',
+              size: 8,
+              opacity: 0.85,
+            },
+            hovertemplate: '<b>Rumah, %{text}</b><br>Aktual: %{x:.2f} M<br>Prediksi: %{y:.2f} M<extra></extra>',
+          },
+          {
+            name: 'Tanah kavling',
+            type: 'scatter',
+            mode: 'markers',
+            x: tanahPts.map((p) => p.actual_rp / 1e9),
+            y: tanahPts.map((p) => p.predicted_rp / 1e9),
+            text: tanahPts.map((p) => `${p.kecamatan} (${p.luas_tanah_m2} m²)`),
+            marker: {
+              color: BP_PLOTLY_TOKENS.colors.secondary,
+              symbol: 'triangle-up',
+              size: 9,
+              opacity: 0.9,
+            },
+            hovertemplate: '<b>Tanah kavling, %{text}</b><br>Aktual: %{x:.2f} M<br>Prediksi: %{y:.2f} M<extra></extra>',
+          },
+          {
+            name: 'Garis ideal (y = x)',
+            type: 'scatter',
+            mode: 'lines',
+            x: [minV, maxV],
+            y: [minV, maxV],
+            line: { color: BP_PLOTLY_TOKENS.colors.negative, dash: 'dash', width: 1.75 },
+            hoverinfo: 'skip',
+          },
+        ],
+        buildPlotlyLayout({
+          margin: BP_PLOTLY_TOKENS.margins.scatter,
+          xaxis: { title: 'Harga aktual (Miliar Rp)' },
+          yaxis: { title: 'Harga prediksi (Miliar Rp)' },
+        }),
+        BP_PLOTLY_TOKENS.config
+      );
+
+      // 2. Residuals vs Predicted (uses predMin/predMax for zero-error line!)
+      Plotly.newPlot(
+        'chart-residuals',
+        [
+          {
+            name: 'Rumah',
+            type: 'scatter',
+            mode: 'markers',
+            x: rumahPts.map((p) => p.predicted_rp / 1e9),
+            y: rumahPts.map((p) => p.residual_rp / 1e6),
+            text: rumahPts.map((p) => p.kecamatan),
+            marker: {
+              color: BP_PLOTLY_TOKENS.colors.primary,
+              symbol: 'circle',
+              size: 8,
+              opacity: 0.85,
+            },
+            hovertemplate: '<b>Rumah, %{text}</b><br>Prediksi: %{x:.2f} M<br>Residual: %{y:+.1f} Jt<extra></extra>',
+          },
+          {
+            name: 'Tanah kavling',
+            type: 'scatter',
+            mode: 'markers',
+            x: tanahPts.map((p) => p.predicted_rp / 1e9),
+            y: tanahPts.map((p) => p.residual_rp / 1e6),
+            text: tanahPts.map((p) => p.kecamatan),
+            marker: {
+              color: BP_PLOTLY_TOKENS.colors.secondary,
+              symbol: 'triangle-up',
+              size: 9,
+              opacity: 0.9,
+            },
+            hovertemplate: '<b>Tanah kavling, %{text}</b><br>Prediksi: %{x:.2f} M<br>Residual: %{y:+.1f} Jt<extra></extra>',
+          },
+          {
+            name: 'Garis nol galat',
+            type: 'scatter',
+            mode: 'lines',
+            x: [predMin, predMax],
+            y: [0, 0],
+            line: { color: BP_PLOTLY_TOKENS.colors.negative, dash: 'dash', width: 1.75 },
+            hoverinfo: 'skip',
+          },
+        ],
+        buildPlotlyLayout({
+          margin: BP_PLOTLY_TOKENS.margins.scatter,
+          xaxis: { title: 'Harga prediksi (Miliar Rp)' },
+          yaxis: { title: 'Residual: aktual − prediksi (Juta Rp)' },
+        }),
+        BP_PLOTLY_TOKENS.config
+      );
+
+      // 3. Residual Histogram
+      const rs = activeData.residual_stats;
+      document.getElementById('residual-stats-subtitle').textContent =
+        `Rata-rata residual: ${formatCompactIDR(rs.mean)}, simpangan baku: ${formatCompactIDR(rs.std)}`;
+
+      Plotly.newPlot(
+        'chart-residual-hist',
+        [
+          {
+            type: 'histogram',
+            x: pts.map((p) => p.residual_rp / 1e6),
+            nbinsx: 18,
+            marker: {
+              color: BP_PLOTLY_TOKENS.colors.primary,
+              line: { color: '#FFFFFF', width: 1 },
+            },
+            hovertemplate: 'Rentang residual: %{x} Jt<br>Jumlah: %{y} sampel<extra></extra>',
+          },
+        ],
+        buildPlotlyLayout({
+          margin: BP_PLOTLY_TOKENS.margins.scatter,
+          xaxis: {
+            title: 'Residual (Juta Rp)',
+            zeroline: true,
+            zerolinecolor: BP_PLOTLY_TOKENS.colors.negative,
+          },
+          yaxis: { title: 'Jumlah sampel' },
+          shapes: [
+            {
+              type: 'line',
+              x0: 0,
+              x1: 0,
+              y0: 0,
+              y1: 1,
+              yref: 'paper',
+              line: { color: BP_PLOTLY_TOKENS.colors.negative, dash: 'dash', width: 1.75 },
+            },
+          ],
+        }),
+        BP_PLOTLY_TOKENS.config
+      );
+
+      // 4. Model Comparison Bars + MAPE Line
+      const sumTable = metricsCache.summary_table || [];
+      const maxMape = sumTable.length
+        ? Math.max(...sumTable.map((m) => Number(m.mape) || 0), 1)
+        : 10;
+
+      Plotly.newPlot(
+        'chart-model-bars',
+        [
+          {
+            name: 'Uji R²',
+            type: 'bar',
+            x: sumTable.map((m) => m.short_name),
+            y: sumTable.map((m) => m.test_r2),
+            marker: { color: BP_PLOTLY_TOKENS.colors.primary },
+            yaxis: 'y',
+            hovertemplate: '<b>%{x}</b><br>Uji R²: %{y:.4f}<extra></extra>',
+          },
+          {
+            name: '5-Fold CV R²',
+            type: 'bar',
+            x: sumTable.map((m) => m.short_name),
+            y: sumTable.map((m) => m.cv_r2_mean),
+            marker: { color: BP_PLOTLY_TOKENS.colors.primaryMuted },
+            yaxis: 'y',
+            hovertemplate: '<b>%{x}</b><br>5-Fold CV R²: %{y:.4f}<extra></extra>',
+          },
+          {
+            name: 'MAPE (%)',
+            type: 'scatter',
+            mode: 'lines+markers+text',
+            x: sumTable.map((m) => m.short_name),
+            y: sumTable.map((m) => m.mape),
+            text: sumTable.map((m) => `${formatDecimalID(m.mape, 1)}%`),
+            textposition: 'top center',
+            textfont: { size: 11, color: BP_PLOTLY_TOKENS.colors.secondary },
+            line: { color: BP_PLOTLY_TOKENS.colors.secondary, width: 2.25 },
+            marker: { size: 8, color: BP_PLOTLY_TOKENS.colors.secondary },
+            yaxis: 'y2',
+            hovertemplate: '<b>%{x}</b><br>MAPE: %{y:.2f}%<extra></extra>',
+          },
+        ],
+        buildPlotlyLayout({
+          barmode: 'group',
+          margin: BP_PLOTLY_TOKENS.margins.dualAxis,
+          yaxis: { title: 'Skor R²', range: [0, 1.08] },
+          yaxis2: {
+            title: 'MAPE (%)',
+            overlaying: 'y',
+            side: 'right',
+            showgrid: false,
+            range: [0, maxMape * 1.45],
+            tickfont: { size: 11, color: BP_PLOTLY_TOKENS.colors.secondary },
+            titlefont: { size: 12, color: BP_PLOTLY_TOKENS.colors.secondary },
+          },
+        }),
+        BP_PLOTLY_TOKENS.config
+      );
+
+      // 5. Feature Importance (fetched via /feature-importance with cache & fallback)
+      const fiData = await loadFeatureImportanceForModel(selectedEvalModelKey);
+      renderFeatureImportanceChart(fiData.coefficients || activeData.coefficients || []);
+
+      // 6. Slice Metrics by Tipe Properti
+      const sliceRows = (activeData.slice_metrics && activeData.slice_metrics.by_tipe_properti) || [];
+      document.getElementById('slice-type-tbody').innerHTML = sliceRows
+        .map((s) => `
+          <tr>
+            <td class="py-2.5 px-4 font-semibold text-bp-ink">${escapeHtml(s.segment)}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums text-bp-muted">${escapeHtml(s.count)}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums font-semibold text-bp-accent">
+              ${s.r2 !== null && s.r2 !== undefined ? escapeHtml(formatDecimalID(s.r2, 4)) : '—'}
+            </td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums text-bp-ink">${escapeHtml(formatShortIDR(s.mae))}</td>
+            <td class="py-2.5 px-4 text-right tabular-nums font-medium text-bp-ink">
+              ${s.mape !== null && s.mape !== undefined ? escapeHtml(formatDecimalID(s.mape, 2)) + '%' : '—'}
+            </td>
+          </tr>
+        `)
+        .join('');
+
+      // 7. Artifact PNG Links (validated /artifacts/ prefix, zero arrows)
+      const plotLabels = {
+        actual_vs_predicted: 'Aktual vs prediksi (PNG)',
+        residual_plot: 'Sebaran dan distribusi residual (PNG)',
+        model_comparison: 'Perbandingan 3 model (PNG)',
+        feature_importance: 'Koefisien fitur 15 teratas (PNG)',
+        eda_price_by_kecamatan: 'Harga properti per kecamatan (PNG)',
+      };
+
+      const validArtifacts = Object.entries(metricsCache.artifact_plots || {}).filter(
+        ([_k, url]) => typeof url === 'string' && url.startsWith('/artifacts/') && !url.includes('..')
+      );
+
+      document.getElementById('artifact-links').innerHTML = validArtifacts
+        .map(([k, url]) => {
+          const safeHref = `${API_BASE}${url}`;
+          return `
+            <a
+              href="${escapeHtml(safeHref)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-center justify-between px-3.5 py-2.5 text-xs font-medium text-bp-ink hover:bg-bp-accentTint hover:text-bp-accent transition-colors duration-150"
+            >
+              <span>${escapeHtml(plotLabels[k] || k)}</span>
+              <span class="text-bp-accent font-semibold">Buka</span>
+            </a>
+          `;
+        })
+        .join('');
+
+      resizeVisiblePlotlyCharts('evaluate');
+    }
+
+    function selectEvalModel(key) {
+      if (!metricsCache || !metricsCache.models[key]) return;
+      selectedEvalModelKey = key;
+      renderEvaluationTab();
+    }
+
+    // Delegated click & keyboard listeners for Tab 2 model selection
+    document.getElementById('eval-model-switcher').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-eval-model]');
+      if (btn) selectEvalModel(btn.dataset.evalModel);
+    });
+
+    document.getElementById('eval-comparison-tbody').addEventListener('click', (e) => {
+      const row = e.target.closest('tr[data-eval-model]');
+      if (row) selectEvalModel(row.dataset.evalModel);
+    });
+
+    document.getElementById('eval-comparison-tbody').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const row = e.target.closest('tr[data-eval-model]');
+      if (row) {
+        e.preventDefault();
+        selectEvalModel(row.dataset.evalModel);
+      }
+    });
+
+    document.getElementById('btn-toggle-coef').addEventListener('click', (e) => {
+      const wrapper = document.getElementById('coef-table-wrapper');
+      const isHidden = wrapper.classList.toggle('hidden');
+      e.currentTarget.setAttribute('aria-expanded', String(!isHidden));
+      e.currentTarget.textContent = isHidden
+        ? 'Tampilkan tabel koefisien'
+        : 'Sembunyikan tabel koefisien';
+    });
+
+    document.getElementById('coef-search').addEventListener('input', (e) => {
+      renderCoefficientTable(e.target.value);
+    });
+
+    // =========================================================================
+    // Tab 3: Eksplorasi Data (EDA)
+    // =========================================================================
+    function renderEdaKecamatanChart() {
+      if (!edaCache) return;
+      const isM2 = edaKecMetric === 'price_m2';
+      const sorted = [...edaCache.by_kecamatan].sort((a, b) =>
+        isM2
+          ? a.avg_price_per_m2_rp - b.avg_price_per_m2_rp
+          : a.avg_price_rp - b.avg_price_rp
+      );
+
+      const xVals = sorted.map((k) =>
+        isM2 ? k.avg_price_per_m2_rp / 1e6 : k.avg_price_rp / 1e9
+      );
+      const barLabels = xVals.map((v) =>
+        isM2 ? `${formatDecimalID(v, 1)} Jt` : `${formatDecimalID(v, 2)} M`
+      );
+
+      Plotly.newPlot(
+        'chart-eda-kecamatan',
+        [
+          {
+            type: 'bar',
+            orientation: 'h',
+            x: xVals,
+            y: sorted.map((k) => k.kecamatan),
+            marker: { color: BP_PLOTLY_TOKENS.colors.primary },
+            text: barLabels,
+            textposition: 'outside',
+            cliponaxis: false,
+            customdata: sorted.map((k) => [
+              k.count,
+              k.avg_price_rp / 1e9,
+              k.avg_price_per_m2_rp / 1e6,
+            ]),
+            hovertemplate:
+              '<b>%{y}</b> (n = %{customdata[0]})<br>' +
+              'Rata-rata harga: %{customdata[1]:.2f} Miliar Rp<br>' +
+              'Rata-rata tanah: %{customdata[2]:.1f} Juta/m²<extra></extra>',
+          },
+        ],
+        buildPlotlyLayout({
+          margin: { l: 112, r: 62, t: 12, b: 42 },
+          xaxis: {
+            title: isM2
+              ? 'Rata-rata harga tanah per m² (Juta Rp/m²)'
+              : 'Rata-rata harga properti (Miliar Rp)',
+          },
+          yaxis: { automargin: true },
+        }),
+        BP_PLOTLY_TOKENS.config
+      );
+    }
+
+    function renderEdaTab() {
+      if (!edaCache) return;
+      edaTabRendered = true;
+
+      const ov = edaCache.overview;
+      const audit = edaCache.audit;
+      const kecCount = (edaCache.by_kecamatan || []).length;
+
+      document.getElementById('eda-header-sub').textContent =
+        `Audit kualitas dan sebaran ${ov.total_samples} sampel properti di ${kecCount} kecamatan Bandung Raya.`;
+
+      document.getElementById('eda-total-samples').textContent = `${ov.total_samples} properti`;
+      document.getElementById('eda-missing-note').textContent =
+        `${audit.total_missing_values} kosong, ${audit.duplicate_rows} duplikat`;
+      document.getElementById('eda-avg-price').textContent = formatCompactIDR(ov.avg_price_rp);
+      document.getElementById('eda-median-price').textContent =
+        `Median ${formatCompactIDR(ov.median_price_rp)}`;
+      document.getElementById('eda-min-max').textContent =
+        `${formatShortIDR(ov.min_price_rp)} hingga ${formatShortIDR(ov.max_price_rp)}`;
+      document.getElementById('eda-avg-area').textContent =
+        `${formatDecimalID(ov.avg_luas_tanah_m2, 1)} m² tanah`;
+      document.getElementById('eda-avg-building').textContent =
+        `${formatDecimalID(ov.avg_luas_bangunan_m2, 1)} m² bangunan`;
+
+      // 1. Kecamatan Ranking Chart
+      renderEdaKecamatanChart();
+
+      // 2. Price Distribution Histogram
+      const bins = edaCache.price_histogram || [];
+      Plotly.newPlot(
+        'chart-eda-hist',
+        [
+          {
+            type: 'bar',
+            x: bins.map((b) => b.range_label),
+            y: bins.map((b) => b.count),
+            marker: { color: BP_PLOTLY_TOKENS.colors.primary },
+            hovertemplate: 'Rentang %{x}<br>Jumlah: %{y} properti<extra></extra>',
+          },
+        ],
+        buildPlotlyLayout({
+          margin: BP_PLOTLY_TOKENS.margins.verticalBar,
+          xaxis: { title: 'Rentang harga (Miliar Rp)', tickangle: -28 },
+          yaxis: { title: 'Frekuensi sampel' },
+        }),
+        BP_PLOTLY_TOKENS.config
+      );
+
+      // 3. Correlation Heatmap (Blueprint Cobalt Sequential)
+      const corr = edaCache.correlation;
+      Plotly.newPlot(
+        'chart-eda-corr',
+        [
+          {
+            type: 'heatmap',
+            z: corr.matrix,
+            x: corr.labels,
+            y: corr.labels,
+            colorscale: BP_PLOTLY_TOKENS.heatmapColorscale,
+            zmin: -0.2,
+            zmax: 1.0,
+            text: corr.matrix.map((row) => row.map((v) => formatDecimalID(v, 2))),
+            texttemplate: '%{text}',
+            textfont: { size: 11 },
+            hovertemplate: '%{y} terhadap %{x}: r = %{z:.3f}<extra></extra>',
+          },
+        ],
+        buildPlotlyLayout({
+          margin: BP_PLOTLY_TOKENS.margins.heatmap,
+          xaxis: { tickangle: -18 },
+          yaxis: { autorange: 'reversed' },
+        }),
+        BP_PLOTLY_TOKENS.config
+      );
+
+      // 4. Inline Proportion Breakdown Bars (Tipe Properti & Sertifikat)
+      const totalN = Math.max(Number(ov.total_samples) || 1, 1);
+
+      function buildProportionSection(heading, rows, labelKey) {
+        const itemsHtml = rows
+          .map((item) => {
+            const pct = clamp((Number(item.count) / totalN) * 100, 0, 100);
+            return `
+              <div class="space-y-1.5">
+                <div class="flex items-baseline justify-between text-sm">
+                  <span class="font-semibold text-bp-ink">${escapeHtml(item[labelKey])}</span>
+                  <span class="font-semibold text-bp-ink tabular-nums">${escapeHtml(formatDecimalID(pct, 1))}%</span>
+                </div>
+                <div class="w-full h-2 bg-bp-canvas rounded-sm overflow-hidden border border-bp-border/70">
+                  <div class="h-full bg-bp-accent" style="width: ${pct.toFixed(1)}%;"></div>
+                </div>
+                <div class="flex items-center justify-between text-xs text-bp-muted tabular-nums">
+                  <span>${escapeHtml(item.count)} sampel</span>
+                  <span>Median ${escapeHtml(formatShortIDR(item.median_price_rp))}</span>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        return `
+          <div class="space-y-3">
+            <h4 class="text-xs font-semibold text-bp-muted pb-1.5 border-b border-bp-border">${escapeHtml(heading)}</h4>
+            <div class="space-y-3.5">${itemsHtml}</div>
+          </div>
+        `;
+      }
+
+      document.getElementById('eda-category-cards').innerHTML =
+        buildProportionSection('Tipe properti', edaCache.by_tipe_properti || [], 'tipe_properti') +
+        buildProportionSection('Status sertifikat', edaCache.by_sertifikat || [], 'sertifikat');
+
+      resizeVisiblePlotlyCharts('eda');
+    }
+
+    // Kecamatan metric toggle buttons
+    document.querySelectorAll('button[data-kec-metric]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        edaKecMetric = btn.dataset.kecMetric;
+        document.querySelectorAll('button[data-kec-metric]').forEach((b) => {
+          const active = b.dataset.kecMetric === edaKecMetric;
+          b.setAttribute('aria-pressed', String(active));
+          b.classList.toggle('bg-bp-surface', active);
+          b.classList.toggle('text-bp-accent', active);
+          b.classList.toggle('font-semibold', active);
+          b.classList.toggle('text-bp-muted', !active);
+          b.classList.toggle('font-medium', !active);
+        });
+        renderEdaKecamatanChart();
+      });
+    });
+
+    // =========================================================================
+    // Application Bootstrap
+    // =========================================================================
+    async function initApp() {
+      try {
+        const [metricsRes, edaRes] = await Promise.all([
+          fetch(`${API_BASE}/metrics`),
+          fetch(`${API_BASE}/eda-summary`),
+        ]);
+
+        if (!metricsRes.ok) {
+          throw new Error(await parseApiError(metricsRes, 'Endpoint /metrics gagal dimuat.'));
+        }
+        if (!edaRes.ok) {
+          throw new Error(await parseApiError(edaRes, 'Endpoint /eda-summary gagal dimuat.'));
+        }
+
+        metricsCache = await metricsRes.json();
+        edaCache = await edaRes.json();
+        hideGlobalError();
+
+        // Header active model metadata
+        document.getElementById('header-best-model').textContent =
+          metricsCache.best_model_name || 'Polynomial Regression (Degree 2)';
+
+        // Populate kecamatan dropdown safely using DOM API
+        const kecSelect = document.getElementById('input-kecamatan');
+        const currentSelected = kecSelect.value;
+        kecSelect.textContent = '';
+        (edaCache.options.kecamatan || []).forEach((kec) => {
+          const opt = document.createElement('option');
+          opt.value = kec;
+          opt.textContent = kec;
+          kecSelect.appendChild(opt);
+        });
+        if (edaCache.options.kecamatan.includes(currentSelected)) {
+          kecSelect.value = currentSelected;
+        } else if (edaCache.options.kecamatan.includes('Dago')) {
+          kecSelect.value = 'Dago';
+        }
+
+        // Render active non-predict tab if user already switched during fetch
+        if (activeTab === 'evaluate') renderEvaluationTab();
+        if (activeTab === 'eda') renderEdaTab();
+
+        await runPrediction();
+      } catch (err) {
+        showGlobalError(`Detail teknis: ${err.message}`);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
