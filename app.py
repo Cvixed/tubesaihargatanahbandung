@@ -1,10 +1,9 @@
-"""BumiPrice — Aplikasi Web Prediksi Harga Tanah & Rumah di Bandung (100% Python + Streamlit).
+"""BumiPrice Long-Horizon — Website Interaktif Prediksi Pola & Proyeksi Harga Tanah Bandung.
 
-Dirancang sesuai materi kuliah Pengenalan Pola berbasis Pembelajaran Mesin:
-- 4 Algoritma Regresi Wajib: Regresi Linier Sederhana, Regresi Linier Berganda (Model Utama),
-  Regresi Polinomial (Degree 2), dan Support Vector Regression (SVR kernel RBF).
-- Pembagian Data Training (80%) & Data Testing / Unseen Data (20%) + 5-Fold Cross-Validation.
-- 4 Metrik Evaluasi Wajib: MSE, RMSE, MAE, dan R-Squared (R²).
+Tugas Besar Kecerdasan Buatan (Pengenalan Pola berbasis Pembelajaran Mesin — Regresi).
+Menggunakan 4 model Regresi murni (Log-Linear Makro, Linier Sederhana, Linier Berganda OLS,
+dan Polinomial Degree 2) untuk membandingkan harga tanah saat beli vs puluhan hingga
+ratusan tahun ke depan beserta faktor inflasi dan makroekonomi.
 """
 
 from __future__ import annotations
@@ -17,33 +16,33 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from model_pipeline import (
+from land_forecast_pipeline import (
     DEFAULT_DATASET_PATH,
-    MODEL_MULTIPLE,
+    MIN_TUBES_SAMPLES,
+    MODEL_LOG_LINEAR,
+    MODEL_MULTIPLE_LINEAR,
     MODEL_ORDER,
-    MODEL_SIMPLE,
-    NUMERIC_FEATURES,
-    PRIMARY_MODEL_NAME,
-    TARGET_COL,
-    PipelineBundle,
-    predict_property,
-    train_and_evaluate_all,
+    MODEL_POLY,
+    MODEL_SIMPLE_LINEAR,
+    LandForecastBundle,
+    project_land_horizon,
+    train_and_evaluate_models,
 )
+from run_forecast import format_rupiah_juta
 
 
 st.set_page_config(
-    page_title="BumiPrice — Prediksi Harga Properti Bandung",
-    page_icon="🏠",
+    page_title="BumiPrice — Proyeksi Harga Tanah Jangka Panjang",
+    page_icon="📈",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# Styling ringan dan rapi agar nyaman dibaca saat presentasi kelas / UAS
 st.markdown(
     """
     <style>
     .block-container {
-        padding-top: 1.5rem;
+        padding-top: 1.4rem;
         padding-bottom: 2.5rem;
     }
     .bp-header {
@@ -53,12 +52,12 @@ st.markdown(
         border-right: 1px solid #DCE3EC;
         border-bottom: 1px solid #DCE3EC;
         border-radius: 6px;
-        padding: 1.15rem 1.4rem;
+        padding: 1.1rem 1.4rem;
         margin-bottom: 1rem;
     }
     .bp-header h1 {
         margin: 0;
-        font-size: 1.65rem;
+        font-size: 1.6rem;
         color: #15202B;
         font-weight: 700;
     }
@@ -72,18 +71,18 @@ st.markdown(
         border: 1px solid #DCE3EC;
         border-left: 4px solid #1B4D7E;
         border-radius: 6px;
-        padding: 1rem 1.2rem;
+        padding: 0.95rem 1.15rem;
         margin-bottom: 0.85rem;
     }
-    .bp-price-big {
-        font-size: 2rem;
+    .bp-big {
+        font-size: 1.75rem;
         font-weight: 800;
         color: #1B4D7E;
-        line-height: 1.2;
+        line-height: 1.25;
     }
     .bp-muted {
         color: #52606D;
-        font-size: 0.88rem;
+        font-size: 0.87rem;
     }
     </style>
     """,
@@ -91,690 +90,349 @@ st.markdown(
 )
 
 
-def format_juta(nilai_juta: float) -> str:
-    """Memformat angka Juta Rupiah menjadi teks ringkas yang mudah dibaca."""
-    if abs(nilai_juta) >= 1000:
-        return f"Rp {nilai_juta / 1000:,.2f} Miliar (Rp {nilai_juta:,.1f} Juta)"
-    return f"Rp {nilai_juta:,.1f} Juta"
+@st.cache_resource(show_spinner="Melatih 4 model Regresi pada dataset historis...")
+def get_default_bundle() -> LandForecastBundle:
+    return train_and_evaluate_models(DEFAULT_DATASET_PATH)
 
 
-@st.cache_data(show_spinner="Melatih 4 model regresi dan menjalankan 5-Fold Cross-Validation...")
-def load_default_bundle() -> PipelineBundle:
-    return train_and_evaluate_all(DEFAULT_DATASET_PATH)
-
-
-def build_bundle_from_upload(uploaded_file) -> PipelineBundle:
+def load_bundle_from_upload(uploaded_file) -> LandForecastBundle:
     df_up = pd.read_csv(uploaded_file)
-    return train_and_evaluate_all(df_up)
+    return train_and_evaluate_models(df_up)
 
 
-def plot_simple_linear_line(bundle: PipelineBundle) -> plt.Figure:
-    """Visualisasi persamaan garis lurus y = b0 + b1 * luas_tanah."""
-    fig, ax = plt.subplots(figsize=(6.8, 4.4), dpi=130)
-    x_train_lt = bundle.X_train["luas_tanah"].to_numpy(dtype=float)
-    x_test_lt = bundle.X_test["luas_tanah"].to_numpy(dtype=float)
-
-    ax.scatter(
-        x_train_lt,
-        bundle.y_train,
-        alpha=0.6,
-        s=32,
-        color="#64748B",
-        label="Data Training (80%)",
+def render_header(bundle: LandForecastBundle) -> None:
+    audit = bundle.audit
+    badge = (
+        f"MEMENUHI syarat ≥ {MIN_TUBES_SAMPLES} sampel ({audit['clean_rows']} baris)"
+        if audit["meets_min_100_samples"]
+        else f"PERINGATAN: {audit['clean_rows']} baris (< {MIN_TUBES_SAMPLES} sampel)"
     )
-    ax.scatter(
-        x_test_lt,
-        bundle.y_test,
-        alpha=0.85,
-        s=42,
-        color="#1B4D7E",
-        edgecolors="white",
-        linewidth=0.6,
-        label="Data Testing (20%)",
-    )
-
-    x_grid = np.linspace(
-        float(bundle.df_clean["luas_tanah"].min()),
-        float(bundle.df_clean["luas_tanah"].max()),
-        100,
-    )
-    b0 = bundle.simple_equation["b0"]
-    b1 = bundle.simple_equation["b1"]
-    y_line = b0 + b1 * x_grid
-    ax.plot(
-        x_grid,
-        y_line,
-        color="#B42334",
-        linewidth=2.2,
-        label=f"Garis Regresi: y = {b0:.1f} + {b1:.2f}x",
-    )
-
-    ax.set_title("Regresi Linier Sederhana (1 Fitur: Luas Tanah)", fontsize=11, fontweight="bold", color="#15202B")
-    ax.set_xlabel("Luas Tanah (m²)", color="#334155")
-    ax.set_ylabel("Harga Properti (Juta Rp)", color="#334155")
-    ax.grid(True, linestyle="--", alpha=0.35)
-    ax.legend(fontsize=8.5, frameon=True)
-    fig.tight_layout()
-    return fig
-
-
-def plot_actual_vs_predicted(bundle: PipelineBundle, model_name: str) -> plt.Figure:
-    """Scatter plot Actual vs Predicted pada Data Testing (Unseen 20%)."""
-    res = bundle.results[model_name]
-    y_true = bundle.y_test
-    y_pred = res["y_test_pred"]
-    tm = res["test_metrics"]
-
-    fig, ax = plt.subplots(figsize=(6.4, 4.4), dpi=130)
-    ax.scatter(
-        y_true,
-        y_pred,
-        color="#1B4D7E",
-        alpha=0.82,
-        s=44,
-        edgecolors="white",
-        linewidth=0.6,
-        label="Data Testing (Unseen 20%)",
-    )
-    low = float(min(y_true.min(), y_pred.min()))
-    high = float(max(y_true.max(), y_pred.max()))
-    ax.plot([low, high], [low, high], "--", color="#B42334", linewidth=1.8, label="Garis Ideal (y = x)")
-
-    ax.set_title(f"Actual vs Predicted — {model_name}", fontsize=10.5, fontweight="bold", color="#15202B")
-    ax.set_xlabel("Harga Aktual (Juta Rp)", color="#334155")
-    ax.set_ylabel("Harga Prediksi (Juta Rp)", color="#334155")
-    ax.text(
-        0.04,
-        0.93,
-        f"R² = {tm['R2']:.4f}\nRMSE = {tm['RMSE']:.1f} Jt\nMAE = {tm['MAE']:.1f} Jt",
-        transform=ax.transAxes,
-        verticalalignment="top",
-        fontsize=8.5,
-        bbox=dict(boxstyle="round,pad=0.35", facecolor="white", edgecolor="#CBD5E1", alpha=0.95),
-    )
-    ax.grid(True, linestyle="--", alpha=0.35)
-    ax.legend(loc="lower right", fontsize=8.5)
-    fig.tight_layout()
-    return fig
-
-
-def plot_residuals(bundle: PipelineBundle, model_name: str) -> plt.Figure:
-    """Residual plot (Aktual - Prediksi vs Prediksi) pada Data Testing."""
-    res = bundle.results[model_name]
-    y_pred = res["y_test_pred"]
-    residuals = res["residuals_test"]
-
-    fig, ax = plt.subplots(figsize=(6.4, 4.4), dpi=130)
-    ax.scatter(
-        y_pred,
-        residuals,
-        color="#0F766E",
-        alpha=0.82,
-        s=44,
-        edgecolors="white",
-        linewidth=0.6,
-    )
-    ax.axhline(0.0, color="#B42334", linestyle="--", linewidth=1.8, label="Residual = 0")
-    ax.set_title(f"Residual Plot (Data Testing) — {model_name}", fontsize=10.5, fontweight="bold", color="#15202B")
-    ax.set_xlabel("Harga Prediksi (Juta Rp)", color="#334155")
-    ax.set_ylabel("Residual: Aktual − Prediksi (Juta Rp)", color="#334155")
-    ax.grid(True, linestyle="--", alpha=0.35)
-    ax.legend(fontsize=8.5)
-    fig.tight_layout()
-    return fig
-
-
-def plot_overfitting_comparison(bundle: PipelineBundle) -> plt.Figure:
-    """Grouped bar chart Train R² vs 5-Fold CV R² vs Test R² untuk deteksi overfitting."""
-    short_names = [
-        "Linier\nSederhana",
-        "Linier Berganda\n(Utama)",
-        "Polinomial\n(Deg 2)",
-        "SVR\n(RBF)",
-    ]
-    train_r2 = [bundle.results[m]["train_metrics"]["R2"] for m in MODEL_ORDER]
-    cv_r2 = [bundle.results[m]["cv_metrics"]["R2"] for m in MODEL_ORDER]
-    test_r2 = [bundle.results[m]["test_metrics"]["R2"] for m in MODEL_ORDER]
-
-    x = np.arange(len(MODEL_ORDER))
-    width = 0.25
-
-    fig, ax = plt.subplots(figsize=(7.6, 4.4), dpi=130)
-    b1 = ax.bar(x - width, train_r2, width, label="Training (80%)", color="#94A3B8")
-    b2 = ax.bar(x, cv_r2, width, label="5-Fold CV", color="#1B4D7E")
-    b3 = ax.bar(x + width, test_r2, width, label="Testing (20% Unseen)", color="#0F766E")
-
-    for bars in (b1, b2, b3):
-        for bar in bars:
-            val = bar.get_height()
-            ax.text(
-                bar.get_x() + bar.get_width() / 2,
-                val + 0.015,
-                f"{val:.2f}",
-                ha="center",
-                va="bottom",
-                fontsize=7.8,
-                fontweight="bold",
-                color="#1E293B",
-            )
-
-    ax.set_xticks(x)
-    ax.set_xticklabels(short_names, fontsize=9)
-    ax.set_ylim(0, 1.12)
-    ax.set_ylabel("Skor R² (Koefisien Determinasi)", color="#334155")
-    ax.set_title("Deteksi Overfitting: Perbandingan Train vs 5-Fold CV vs Test R²", fontsize=10.5, fontweight="bold")
-    ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.legend(loc="upper left", ncol=3, fontsize=8.5)
-    fig.tight_layout()
-    return fig
-
-
-def plot_kfold_scores(bundle: PipelineBundle, model_name: str) -> plt.Figure:
-    """Visualisasi R² per Fold pada 5-Fold Cross-Validation."""
-    cv_m = bundle.results[model_name]["cv_metrics"]
-    folds = [f"Fold {i}" for i in range(1, len(cv_m["fold_r2"]) + 1)]
-    scores = cv_m["fold_r2"]
-
-    fig, ax = plt.subplots(figsize=(6.4, 4.4), dpi=130)
-    bars = ax.bar(folds, scores, color="#1B4D7E", width=0.52)
-    ax.axhline(
-        cv_m["R2"],
-        color="#B42334",
-        linestyle="--",
-        linewidth=1.8,
-        label=f"Rata-rata CV R² = {cv_m['R2']:.4f} (±{cv_m['R2_std']:.4f})",
-    )
-    for bar, val in zip(bars, scores):
-        ax.text(
-            bar.get_x() + bar.get_width() / 2,
-            max(0.02, val + 0.015),
-            f"{val:.3f}",
-            ha="center",
-            fontsize=8.5,
-            fontweight="bold",
-        )
-
-    ax.set_ylim(min(0.0, min(scores) - 0.05), 1.08)
-    ax.set_ylabel("Skor R²", color="#334155")
-    ax.set_title(f"Stabilisasi 5-Fold Cross-Validation — {model_name}", fontsize=10.5, fontweight="bold")
-    ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.legend(fontsize=8.5)
-    fig.tight_layout()
-    return fig
-
-
-def plot_multiple_coefficients(bundle: PipelineBundle) -> plt.Figure:
-    """Grafik koefisien Regresi Linier Berganda (Juta Rp per unit asli / kategori)."""
-    coef_df = bundle.multiple_equation["coef_df"].copy()
-    coef_df = coef_df.sort_values("Koefisien (b_i, Juta Rp)", ascending=True)
-    colors = ["#1B4D7E" if v >= 0 else "#B42334" for v in coef_df["Koefisien (b_i, Juta Rp)"]]
-
-    fig, ax = plt.subplots(figsize=(7.6, 4.8), dpi=130)
-    ax.barh(coef_df["Fitur"], coef_df["Koefisien (b_i, Juta Rp)"], color=colors, height=0.62)
-    ax.axvline(0.0, color="#334155", linewidth=1.1)
-    ax.set_xlabel("Koefisien b_i (Juta Rp per 1 unit fitur / selisih terhadap kecamatan referensi)")
-    ax.set_title(
-        f"Koefisien Regresi Linier Berganda (Referensi Kecamatan: {bundle.multiple_equation['reference_kecamatan']})",
-        fontsize=10.2,
-        fontweight="bold",
-    )
-    ax.grid(axis="x", linestyle="--", alpha=0.35)
-    fig.tight_layout()
-    return fig
-
-
-def plot_prediction_comparison(pred_result: dict) -> plt.Figure:
-    """Grafik batang perbandingan prediksi harga ke-4 model untuk input pengguna."""
-    names = list(pred_result["all_predictions_juta"].keys())
-    vals = [pred_result["all_predictions_juta"][n] for n in names]
-    colors = ["#1B4D7E" if n == PRIMARY_MODEL_NAME else "#64748B" for n in names]
-
-    fig, ax = plt.subplots(figsize=(7.2, 3.6), dpi=130)
-    y_pos = np.arange(len(names))
-    bars = ax.barh(y_pos, vals, color=colors, height=0.55)
-    ax.set_yticks(y_pos)
-    ax.set_yticklabels(names, fontsize=9)
-    ax.invert_yaxis()
-    ax.set_xlabel("Estimasi Harga (Juta Rp)")
-    ax.set_title("Perbandingan Prediksi 4 Model Regresi pada Input yang Sama", fontsize=10.5, fontweight="bold")
-    ax.grid(axis="x", linestyle="--", alpha=0.35)
-
-    max_v = max(vals) if vals else 1.0
-    ax.set_xlim(0, max_v * 1.22)
-    for bar, val in zip(bars, vals):
-        ax.text(
-            val + max_v * 0.02,
-            bar.get_y() + bar.get_height() / 2,
-            f"Rp {val:,.1f} Jt",
-            va="center",
-            fontsize=8.8,
-            fontweight="bold",
-            color="#15202B",
-        )
-    fig.tight_layout()
-    return fig
-
-
-def plot_eda_kecamatan(df: pd.DataFrame) -> plt.Figure:
-    """Grafik rata-rata harga properti per kecamatan di Bandung."""
-    kec_avg = df.groupby("kecamatan")[TARGET_COL].mean().sort_values(ascending=True)
-    fig, ax = plt.subplots(figsize=(6.4, 4.3), dpi=130)
-    bars = ax.barh(kec_avg.index, kec_avg.values, color="#1B4D7E", height=0.62)
-    for bar, val in zip(bars, kec_avg.values):
-        ax.text(
-            val + kec_avg.max() * 0.02,
-            bar.get_y() + bar.get_height() / 2,
-            f"{val:,.0f} Jt",
-            va="center",
-            fontsize=8.3,
-        )
-    ax.set_xlim(0, kec_avg.max() * 1.18)
-    ax.set_xlabel("Rata-rata Harga (Juta Rp)")
-    ax.set_title("Rata-rata Harga Properti per Kecamatan di Bandung", fontsize=10.5, fontweight="bold")
-    ax.grid(axis="x", linestyle="--", alpha=0.35)
-    fig.tight_layout()
-    return fig
-
-
-def plot_eda_histogram(df: pd.DataFrame) -> plt.Figure:
-    """Histogram distribusi harga_juta."""
-    fig, ax = plt.subplots(figsize=(6.4, 4.3), dpi=130)
-    ax.hist(df[TARGET_COL], bins=16, color="#0F766E", edgecolor="white", alpha=0.88)
-    ax.axvline(df[TARGET_COL].mean(), color="#B42334", linestyle="--", linewidth=1.6, label=f"Mean: {df[TARGET_COL].mean():,.0f} Jt")
-    ax.axvline(df[TARGET_COL].median(), color="#D97706", linestyle=":", linewidth=1.8, label=f"Median: {df[TARGET_COL].median():,.0f} Jt")
-    ax.set_xlabel("Harga Properti (Juta Rp)")
-    ax.set_ylabel("Jumlah Sampel")
-    ax.set_title("Distribusi Target Harga Properti Bandung", fontsize=10.5, fontweight="bold")
-    ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.legend(fontsize=8.5)
-    fig.tight_layout()
-    return fig
-
-
-def plot_correlation_heatmap(df: pd.DataFrame) -> plt.Figure:
-    """Heatmap matriks korelasi Pearson fitur numerik dan harga_juta (murni Matplotlib)."""
-    cols = NUMERIC_FEATURES + [TARGET_COL]
-    labels = ["Luas Tanah", "Luas Bangunan", "Kamar Tidur", "Kamar Mandi", "Harga (Juta)"]
-    corr = df[cols].corr().fillna(0.0).to_numpy()
-
-    fig, ax = plt.subplots(figsize=(6.4, 4.6), dpi=130)
-    im = ax.imshow(corr, cmap="Blues", vmin=-0.2, vmax=1.0)
-    ax.set_xticks(np.arange(len(labels)))
-    ax.set_yticks(np.arange(len(labels)))
-    ax.set_xticklabels(labels, rotation=22, ha="right", fontsize=8.8)
-    ax.set_yticklabels(labels, fontsize=8.8)
-
-    for i in range(len(labels)):
-        for j in range(len(labels)):
-            val = corr[i, j]
-            txt_color = "white" if val > 0.55 else "#15202B"
-            ax.text(j, i, f"{val:.2f}", ha="center", va="center", color=txt_color, fontsize=8.8, fontweight="bold")
-
-    fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04, label="Korelasi Pearson (r)")
-    ax.set_title("Matriks Korelasi Fitur Numerik & Harga", fontsize=10.5, fontweight="bold")
-    fig.tight_layout()
-    return fig
-
-
-def main() -> None:
-    # Sidebar: Kontrol Dataset & Ringkasan Akademik
-    with st.sidebar:
-        st.title("BumiPrice")
-        st.caption("Prediksi Harga Tanah & Rumah Bandung\n100% Python • Streamlit • Scikit-Learn")
-        st.divider()
-
-        st.subheader("Sumber Dataset")
-        uploaded = st.file_uploader(
-            "Ganti dengan CSV asli (opsional)",
-            type=["csv"],
-            help="Kolom wajib: kecamatan, luas_tanah, luas_bangunan, kamar_tidur, kamar_mandi, harga_juta",
-        )
-        if uploaded is not None:
-            try:
-                bundle = build_bundle_from_upload(uploaded)
-                st.success(f"Dataset kustom aktif ({bundle.audit['clean_rows']} baris).")
-            except Exception as exc:
-                st.error(f"Gagal memuat CSV: {exc}")
-                bundle = load_default_bundle()
-        else:
-            bundle = load_default_bundle()
-            st.info(f"Dataset default aktif:\n`data/bandung_property.csv` ({bundle.audit['clean_rows']} baris)")
-
-        st.divider()
-        st.subheader("Konfigurasi Kuliah")
-        st.markdown(
-            """
-            - **Model Utama:** Regresi Linier Berganda
-            - **Pembanding:** Linier Sederhana, Polinomial (Deg 2), SVR (RBF)
-            - **Split Data:** 80% Training / 20% Testing
-            - **Validasi:** 5-Fold Cross-Validation
-            - **Metrik:** MSE, RMSE, MAE, R²
-            """
-        )
-
-    # Header Utama
-    primary_test = bundle.results[PRIMARY_MODEL_NAME]["test_metrics"]
     st.markdown(
         f"""
         <div class="bp-header">
-            <h1>BumiPrice — Prediksi Harga Tanah &amp; Rumah di Bandung</h1>
+            <h1>BumiPrice Long-Horizon — Prediksi Pola & Proyeksi Harga Tanah Bandung</h1>
             <p>
-                Tugas Besar Pengenalan Pola Berbasis Pembelajaran Mesin •
-                Model Utama: <strong>{PRIMARY_MODEL_NAME}</strong>
-                (Test R² = <strong>{primary_test['R2']:.4f}</strong>,
-                Test RMSE = <strong>Rp {primary_test['RMSE']:,.1f} Juta</strong>)
+                Tugas Besar Kecerdasan Buatan (Pengenalan Pola — Regresi) |
+                Dataset: <b>{audit['year_min']}–{audit['year_max']}</b> ({audit['kecamatan_count']} kecamatan) |
+                Status Data: <b>{badge}</b>
             </p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    tab_pred, tab_eval, tab_eda = st.tabs(
+
+def main() -> None:
+    with st.sidebar:
+        st.header("Sumber Dataset")
+        uploaded = st.file_uploader(
+            "Upload CSV Historis Baru (Opsional)",
+            type=["csv"],
+            help="Minimal memiliki kolom: tahun, kecamatan, harga_per_m2_juta (opsional: inflasi_persen, bi_rate_persen, dll.)",
+        )
+        if uploaded is not None:
+            try:
+                bundle = load_bundle_from_upload(uploaded)
+                st.success(f"Dataset kustom dimuat ({bundle.audit['clean_rows']} baris).")
+            except Exception as exc:
+                st.error(f"Gagal memuat CSV: {exc}")
+                bundle = get_default_bundle()
+        else:
+            bundle = get_default_bundle()
+            st.info(
+                f"Menggunakan dataset default terverifikasi ({bundle.audit['clean_rows']} sampel, "
+                f"{bundle.audit['year_min']}–{bundle.audit['year_max']})."
+            )
+
+        st.markdown("---")
+        st.subheader("Ringkasan Akurasi Model Utama")
+        res_main = bundle.results[MODEL_LOG_LINEAR]
+        st.metric("Unseen Test R²", f"{res_main['test_metrics']['R2']:.4f}")
+        st.metric("5-Fold CV R²", f"{res_main['cv_metrics']['cv_r2_mean']:.4f}")
+        st.metric("Test RMSE", f"Rp {res_main['test_metrics']['RMSE']:.2f} Jt/m²")
+
+    render_header(bundle)
+
+    tab1, tab2, tab3 = st.tabs(
         [
-            "1. Prediksi Harga Properti",
-            "2. Evaluasi Model & Deteksi Overfitting",
-            "3. Eksplorasi Dataset & Rumus Kuliah",
+            "📈 Simulasi Beli vs Masa Depan",
+            "🧪 Validasi & Evaluasi Model Regresi",
+            "📊 Eksplorasi Dataset & Rumus Teori",
         ]
     )
 
-    # =========================================================================
-    # TAB 1: PREDIKSI HARGA PROPERTI
-    # =========================================================================
-    with tab_pred:
-        st.subheader("Simulasi Prediksi Harga Properti Bandung")
-        st.write(
-            "Masukkan karakteristik tanah atau rumah di bawah ini. Model utama (**Regresi Linier Berganda**) "
-            "akan menghitung taksiran harga beserta perbandingan langsung terhadap 3 algoritma regresi lainnya."
-        )
+    # ------------------------------------------------------------------
+    # TAB 1: SIMULASI BELI SEKARANG VS PULUHAN / RATUSAN TAHUN KE DEPAN
+    # ------------------------------------------------------------------
+    with tab1:
+        col_in, col_out = st.columns([1.05, 1.95], gap="large")
 
-        # Preset simulasi cepat agar mudah didemokan saat presentasi
-        preset_col1, preset_col2, preset_col3, _ = st.columns([1.2, 1.3, 1.3, 2.2])
-        if preset_col1.button("Preset: Rumah Dago", width="stretch"):
-            st.session_state["preset"] = ("Dago", 200, 180, 4, 3, False)
-        if preset_col2.button("Preset: Rumah Antapani", width="stretch"):
-            st.session_state["preset"] = ("Antapani", 120, 95, 3, 2, False)
-        if preset_col3.button("Preset: Tanah Bojongsoang", width="stretch"):
-            st.session_state["preset"] = ("Bojongsoang", 180, 0, 0, 0, True)
+        with col_in:
+            st.subheader("Parameter Pembelian & Makro")
+            kecamatan = st.selectbox("Pilih Kecamatan di Bandung", bundle.kecamatan_list, index=bundle.kecamatan_list.index("Dago") if "Dago" in bundle.kecamatan_list else 0)
+            luas_m2 = st.number_input("Luas Tanah (m²)", min_value=10.0, max_value=50000.0, value=200.0, step=10.0)
+            buy_year = st.number_input("Tahun Pembelian", min_value=2020, max_value=2100, value=2026, step=1)
 
-        default_kec = "Dago" if "Dago" in bundle.kecamatan_list else bundle.kecamatan_list[0]
-        p_kec, p_lt, p_lb, p_kt, p_km, p_tanah = st.session_state.get(
-            "preset", (default_kec, 150, 120, 3, 2, False)
-        )
-        if p_kec not in bundle.kecamatan_list:
-            p_kec = bundle.kecamatan_list[0]
+            preview = project_land_horizon(bundle, kecamatan, luas_m2, int(buy_year), horizons=[0])
+            fair_m2 = float(preview["model_fair_price_m2_juta"])
 
-        col_form, col_result = st.columns([5, 7], gap="large")
-
-        with col_form:
-            tanah_kosong = st.checkbox(
-                "Properti berupa Tanah Kosong (luas bangunan & kamar = 0)",
-                value=p_tanah,
-            )
-
-            kecamatan = st.selectbox(
-                "Kecamatan di Bandung",
-                options=bundle.kecamatan_list,
-                index=bundle.kecamatan_list.index(p_kec),
-            )
-            luas_tanah = st.number_input(
-                "Luas Tanah (m²)",
-                min_value=20,
-                max_value=5000,
-                value=int(p_lt),
-                step=10,
-            )
-
-            if tanah_kosong:
-                luas_bangunan = 0
-                kamar_tidur = 0
-                kamar_mandi = 0
-                st.caption("Mode tanah kosong aktif: `luas_bangunan = 0`, `kamar_tidur = 0`, `kamar_mandi = 0`.")
+            use_custom_price = st.checkbox("Input Harga Tawaran Penjual Manual?", value=False)
+            if use_custom_price:
+                custom_buy_m2 = st.number_input(
+                    "Harga Beli Aktual per m² (Juta Rp)",
+                    min_value=0.1,
+                    max_value=500.0,
+                    value=fair_m2,
+                    step=0.25,
+                )
             else:
-                luas_bangunan = st.number_input(
-                    "Luas Bangunan (m²)",
-                    min_value=18,
-                    max_value=3000,
-                    value=max(18, int(p_lb)),
-                    step=10,
-                )
-                c_kt, c_km = st.columns(2)
-                kamar_tidur = c_kt.number_input(
-                    "Kamar Tidur",
-                    min_value=1,
-                    max_value=15,
-                    value=max(1, int(p_kt)),
-                    step=1,
-                )
-                kamar_mandi = c_km.number_input(
-                    "Kamar Mandi",
-                    min_value=1,
-                    max_value=15,
-                    value=max(1, int(p_km)),
-                    step=1,
-                )
+                custom_buy_m2 = None
+                st.caption(f"Menggunakan estimasi wajar model tahun {int(buy_year)}: **Rp {fair_m2:,.2f} Juta/m²**")
 
-            pred_res = predict_property(
-                bundle=bundle,
-                kecamatan=kecamatan,
-                luas_tanah=float(luas_tanah),
-                luas_bangunan=float(luas_bangunan),
-                kamar_tidur=int(kamar_tidur),
-                kamar_mandi=int(kamar_mandi),
+            horizon_choices = [1, 3, 5, 10, 15, 20, 25, 30, 50, 75, 100, 150, 200]
+            selected_horizons = st.multiselect(
+                "Horizon Proyeksi (+Tahun ke Depan)",
+                options=horizon_choices,
+                default=[5, 10, 25, 50, 100],
             )
+            if not selected_horizons:
+                selected_horizons = [5, 10, 25, 50, 100]
 
-        with col_result:
-            utama_jt = pred_res["primary_prediction_juta"]
-            harga_per_m2 = utama_jt / float(luas_tanah)
-            kec_avg = float(bundle.df_clean.loc[bundle.df_clean["kecamatan"] == kecamatan, TARGET_COL].mean())
-            selisih_pct = ((utama_jt - kec_avg) / kec_avg) * 100.0
+            kec_macro = bundle.kecamatan_macro_defaults.get(kecamatan, bundle.macro_defaults)
+            with st.expander("Asumsi Faktor Makroekonomi Masa Depan", expanded=True):
+                inflasi_pct = st.slider("Rata-rata Inflasi Tahunan (%/thn)", 0.5, 12.0, 3.5, 0.1)
+                bi_rate_pct = st.slider("Rata-rata BI-Rate (%)", 1.0, 12.0, float(kec_macro["bi_rate_persen"]), 0.25)
+                pdrb_pct = st.slider("Pertumbuhan PDRB Bandung (%/thn)", -2.0, 10.0, float(kec_macro["pertumbuhan_pdrb_persen"]), 0.1)
+                pop_pct = st.slider("Pertumbuhan Penduduk (%/thn)", -1.0, 4.0, float(kec_macro["pertumbuhan_penduduk_persen"]), 0.05)
+                infra_score = st.slider("Indeks Infrastruktur Wilayah (1–10)", 1.0, 10.0, float(kec_macro["indeks_infrastruktur"]), 0.1)
 
-            st.markdown(
-                f"""
-                <div class="bp-card">
-                    <div class="bp-muted">Estimasi Harga — Model Utama ({PRIMARY_MODEL_NAME})</div>
-                    <div class="bp-price-big">{format_juta(utama_jt)}</div>
-                    <div class="bp-muted" style="margin-top:0.45rem;">
-                        Harga efektif per m² tanah: <strong>Rp {harga_per_m2:,.2f} Juta/m²</strong> •
-                        Rata-rata {kecamatan}: <strong>Rp {kec_avg:,.1f} Juta</strong> ({selisih_pct:+.1f}%)
+        macro_overrides = {
+            "inflasi_persen": inflasi_pct,
+            "bi_rate_persen": bi_rate_pct,
+            "pertumbuhan_pdrb_persen": pdrb_pct,
+            "pertumbuhan_penduduk_persen": pop_pct,
+            "indeks_infrastruktur": infra_score,
+        }
+
+        proj = project_land_horizon(
+            bundle=bundle,
+            kecamatan=kecamatan,
+            luas_tanah_m2=luas_m2,
+            buy_year=int(buy_year),
+            horizons=selected_horizons,
+            custom_buy_price_per_m2_juta=custom_buy_m2,
+            macro_overrides=macro_overrides,
+        )
+        proj_df: pd.DataFrame = proj["projection_df"]
+        comp_df: pd.DataFrame = proj["model_comparison_df"]
+
+        with col_out:
+            last_row = proj_df.iloc[-1]
+            h_max = int(last_row["Horizon (+Tahun)"])
+            y_max = int(last_row["Tahun"])
+
+            m1, m2, m3 = st.columns(3)
+            with m1:
+                st.markdown(
+                    f"""
+                    <div class="bp-card">
+                        <div class="bp-muted">Modal Beli Tahun {int(buy_year)} ({luas_m2:,.0f} m²)</div>
+                        <div class="bp-big">{format_rupiah_juta(float(proj['buy_total_juta']))}</div>
+                        <div class="bp-muted">Rp {proj['buy_price_m2_juta']:,.2f} Juta / m²</div>
                     </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
+                    """,
+                    unsafe_allow_html=True,
+                )
+            with m2:
+                st.markdown(
+                    f"""
+                    <div class="bp-card">
+                        <div class="bp-muted">Estimasi Nominal Tahun {y_max} (+{h_max} thn)</div>
+                        <div class="bp-big">{format_rupiah_juta(float(last_row['Total Nilai Nominal (Jt Rp)']))}</div>
+                        <div class="bp-muted">Naik <b>{last_row['Kelipatan Nominal (x)']:,.2f}x</b> | CAGR {last_row['CAGR Nominal (%/thn)']:.2f}%/thn</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+            with m3:
+                st.markdown(
+                    f"""
+                    <div class="bp-card">
+                        <div class="bp-muted">Daya Beli Riil Setara {int(buy_year)}</div>
+                        <div class="bp-big">{format_rupiah_juta(float(last_row['Total Nilai Riil Daya Beli Kini (Jt Rp)']))}</div>
+                        <div class="bp-muted">Naik Riil <b>{last_row['Kelipatan Riil (x)']:,.2f}x</b> (setelah inflasi {inflasi_pct:.1f}%/thn)</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+            # Grafik interaktif 2-panel
+            hist_df = bundle.df_clean[bundle.df_clean["kecamatan"] == kecamatan].sort_values("tahun")
+            fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6))
+
+            ax1 = axes[0]
+            ax1.plot(hist_df["tahun"], hist_df["harga_per_m2_juta"] * luas_m2, "o-", color="#1B4D7E", linewidth=2, markersize=4, label="Historis")
+            ax1.plot(proj_df["Tahun"], proj_df["Total Nilai Nominal (Jt Rp)"], "o-", color="#D9534F", linewidth=2.3, markersize=5, label="Proyeksi Nominal")
+            ax1.plot(proj_df["Tahun"], proj_df["Total Nilai Riil Daya Beli Kini (Jt Rp)"], "--s", color="#2E8B57", linewidth=2, markersize=4, label="Nilai Riil")
+            ax1.fill_between(
+                proj_df["Tahun"],
+                proj_df["Skenario Konservatif Total (Jt Rp)"],
+                proj_df["Skenario Optimis Total (Jt Rp)"],
+                color="#D9534F",
+                alpha=0.14,
+                label="Skenario Konservatif–Optimis",
             )
+            ax1.set_yscale("log")
+            ax1.set_title(f"Tren & Proyeksi {kecamatan} ({luas_m2:.0f} m²)", fontsize=10.5, fontweight="bold")
+            ax1.set_xlabel("Tahun")
+            ax1.set_ylabel("Total Nilai (Juta Rp — Skala Log)")
+            ax1.grid(True, which="both", linestyle=":", alpha=0.5)
+            ax1.legend(fontsize=8)
 
-            fig_comp = plot_prediction_comparison(pred_res)
-            st.pyplot(fig_comp)
-            plt.close(fig_comp)
+            ax2 = axes[1]
+            styles = {
+                MODEL_LOG_LINEAR: ("#D9534F", "-", 2.3),
+                MODEL_MULTIPLE_LINEAR: ("#1B4D7E", "--", 2.0),
+                MODEL_POLY: ("#E67E22", "-.", 2.0),
+                MODEL_SIMPLE_LINEAR: ("#7F8C8D", ":", 2.1),
+            }
+            for m_name in MODEL_ORDER:
+                c, ls, lw = styles[m_name]
+                ax2.plot(comp_df["Tahun"], np.maximum(1.0, comp_df[m_name]), linestyle=ls, linewidth=lw, marker="o", markersize=4, color=c, label=m_name)
+            ax2.set_yscale("log")
+            ax2.set_title("Perbandingan Ekstrapolasi 4 Model Regresi", fontsize=10.5, fontweight="bold")
+            ax2.set_xlabel("Tahun")
+            ax2.set_ylabel("Prediksi Total (Juta Rp — Skala Log)")
+            ax2.grid(True, which="both", linestyle=":", alpha=0.5)
+            ax2.legend(fontsize=7.8)
 
-            with st.expander("Lihat Rincian Perhitungan Persamaan Regresi Linier Berganda (y = b₀ + Σ bᵢxᵢ)", expanded=True):
-                st.dataframe(
-                    pred_res["multiple_breakdown_df"],
-                    width="stretch",
-                    hide_index=True,
-                )
-                total_exact = float(pred_res["multiple_breakdown_df"]["Kontribusi (Juta Rp)"].sum())
-                st.caption(
-                    f"Penjumlahan eksak persamaan linier: **Rp {total_exact:,.2f} Juta** "
-                    f"(batas minimum taksiran wajar: Rp 50 Juta)."
-                )
+            plt.tight_layout()
+            st.pyplot(fig, width="stretch")
+            plt.close(fig)
 
-    # =========================================================================
-    # TAB 2: EVALUASI MODEL & DETEKSI OVERFITTING
-    # =========================================================================
-    with tab_eval:
-        st.subheader("Perbandingan 4 Algoritma Regresi (Split 80:20 & 5-Fold Cross-Validation)")
-        st.dataframe(bundle.comparison_df, width="stretch", hide_index=True)
-
-        selected_model = st.selectbox(
-            "Pilih model untuk melihat detail 4 metrik wajib (MSE, RMSE, MAE, R²) & grafik diagnostik:",
-            options=MODEL_ORDER,
-            index=MODEL_ORDER.index(PRIMARY_MODEL_NAME),
-        )
-        m_res = bundle.results[selected_model]
-
-        # Ringkasan 4 Metrik Wajib pada Data Testing (Unseen 20%)
-        st.markdown(f"#### Metrik Evaluasi Wajib pada Data Testing (20% Unseen) — {selected_model}")
-        k1, k2, k3, k4 = st.columns(4)
-        k1.metric("MSE (Juta Rp)²", f"{m_res['test_metrics']['MSE']:,.2f}")
-        k2.metric("RMSE (Juta Rp)", f"{m_res['test_metrics']['RMSE']:,.2f}")
-        k3.metric("MAE (Juta Rp)", f"{m_res['test_metrics']['MAE']:,.2f}")
-        k4.metric("R-Squared (R²)", f"{m_res['test_metrics']['R2']:.4f}")
-
-        # Tabel Perbandingan Training vs 5-Fold CV vs Testing untuk Deteksi Overfitting
-        st.markdown("#### Deteksi Overfitting: Training (80%) vs 5-Fold Cross-Validation vs Testing (20%)")
-        phase_df = pd.DataFrame(
-            [
-                {"Fase Evaluasi": "Training (80%)", **m_res["train_metrics"]},
+            st.subheader("Tabel Perbandingan Tahun Beli vs Masa Depan")
+            display_tbl = pd.DataFrame(
                 {
-                    "Fase Evaluasi": f"5-Fold Cross-Validation (±R² std: {m_res['cv_metrics']['R2_std']:.4f})",
-                    "MSE": m_res["cv_metrics"]["MSE"],
-                    "RMSE": m_res["cv_metrics"]["RMSE"],
-                    "MAE": m_res["cv_metrics"]["MAE"],
-                    "R2": m_res["cv_metrics"]["R2"],
-                },
-                {"Fase Evaluasi": "Testing / Unseen Data (20%)", **m_res["test_metrics"]},
-            ]
-        )
-        c_phase, c_status = st.columns([7, 5])
-        with c_phase:
-            st.dataframe(phase_df, width="stretch", hide_index=True)
-        with c_status:
-            st.info(
-                f"**Status Generalisasi:** {m_res['fit_status']}\n\n"
-                f"- Selisih Train R² − CV R²: `{m_res['gap_train_cv_r2']:+.4f}`\n"
-                f"- Selisih Train R² − Test R²: `{m_res['gap_train_test_r2']:+.4f}`\n\n"
-                "Model dikatakan *Good Fit* bila skor Training, 5-Fold CV, dan Testing tinggi serta konsisten (selisih kecil)."
+                    "Horizon": [f"+{h} thn" if h > 0 else "Beli (0)" for h in proj_df["Horizon (+Tahun)"]],
+                    "Tahun": proj_df["Tahun"],
+                    "Harga/m² Nominal": [format_rupiah_juta(v) for v in proj_df["Harga/m² Nominal (Jt Rp)"]],
+                    "Total Nominal": [format_rupiah_juta(v) for v in proj_df["Total Nilai Nominal (Jt Rp)"]],
+                    f"Daya Beli Setara {int(buy_year)}": [format_rupiah_juta(v) for v in proj_df["Total Nilai Riil Daya Beli Kini (Jt Rp)"]],
+                    "Naik (Nom)": [f"{v:,.2f}x" for v in proj_df["Kelipatan Nominal (x)"]],
+                    "Naik (Riil)": [f"{v:,.2f}x" for v in proj_df["Kelipatan Riil (x)"]],
+                    "CAGR Nominal": [f"{v:.2f}%/thn" for v in proj_df["CAGR Nominal (%/thn)"]],
+                }
             )
+            st.dataframe(display_tbl, width="stretch", hide_index=True)
 
-        # Grafik Overfitting & Stabilitas K-Fold
-        g1, g2 = st.columns([6, 6])
-        with g1:
-            fig_ov = plot_overfitting_comparison(bundle)
-            st.pyplot(fig_ov)
-            plt.close(fig_ov)
-        with g2:
-            fig_kf = plot_kfold_scores(bundle, selected_model)
-            st.pyplot(fig_kf)
-            plt.close(fig_kf)
-
-        # Grafik Actual vs Predicted & Residual Plot
-        st.markdown("#### Diagnostik Akurasi Prediksi & Residual (Data Testing)")
-        d1, d2 = st.columns(2)
-        with d1:
-            fig_avp = plot_actual_vs_predicted(bundle, selected_model)
-            st.pyplot(fig_avp)
-            plt.close(fig_avp)
-        with d2:
-            fig_res = plot_residuals(bundle, selected_model)
-            st.pyplot(fig_res)
-            plt.close(fig_res)
-
-        st.divider()
-
-        # Visualisasi Persamaan Regresi Linier Sederhana & Koefisien Regresi Linier Berganda
-        st.markdown("#### Transparansi Persamaan Model Linier (Materi Inti Kelas)")
-        eq1, eq2 = st.columns([5.5, 6.5])
-        with eq1:
-            st.markdown("**1. Regresi Linier Sederhana (1 Fitur: `luas_tanah`)**")
-            st.latex(bundle.simple_equation["formula_latex"])
-            st.caption(
-                f"Intercept b₀ = {bundle.simple_equation['b0']:.2f} Juta Rp • "
-                f"Slope b₁ = {bundle.simple_equation['b1']:.2f} Juta Rp per m² luas tanah."
-            )
-            fig_simple = plot_simple_linear_line(bundle)
-            st.pyplot(fig_simple)
-            plt.close(fig_simple)
-
-        with eq2:
-            st.markdown("**2. Regresi Linier Berganda — Model Utama (Seluruh Fitur)**")
-            st.latex(r"\hat{y} = b_0 + b_1 x_1 + b_2 x_2 + \dots + b_n x_n")
-            st.caption(
-                f"Intercept b₀ = {bundle.multiple_equation['b0']:.2f} Juta Rp "
-                f"(Kecamatan referensi One-Hot Encoding: **{bundle.multiple_equation['reference_kecamatan']}**)."
-            )
-            fig_coef = plot_multiple_coefficients(bundle)
-            st.pyplot(fig_coef)
-            plt.close(fig_coef)
-
-        with st.expander("Lihat Tabel Lengkap Koefisien Regresi Linier Berganda (b_i)"):
-            st.dataframe(
-                bundle.multiple_equation["coef_df"][["Fitur", "Koefisien (b_i, Juta Rp)", "Arah Pengaruh"]],
-                width="stretch",
-                hide_index=True,
-            )
-
-    # =========================================================================
-    # TAB 3: EKSPLORASI DATASET & RUMUS KULIAH
-    # =========================================================================
-    with tab_eda:
-        st.subheader("Audit & Eksplorasi Dataset Properti Bandung")
-
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Total Sampel Bersih", f"{bundle.audit['clean_rows']} baris")
-        m2.metric("Training / Testing", f"{len(bundle.X_train)} / {len(bundle.X_test)} (80:20)")
-        m3.metric("Rumah / Tanah Kosong", f"{bundle.audit['rumah_rows']} / {bundle.audit['tanah_kosong_rows']}")
-        m4.metric("Rata-rata Harga", f"Rp {bundle.df_clean[TARGET_COL].mean():,.1f} Jt")
-
-        e1, e2 = st.columns(2)
-        with e1:
-            fig_kec = plot_eda_kecamatan(bundle.df_clean)
-            st.pyplot(fig_kec)
-            plt.close(fig_kec)
-        with e2:
-            fig_hist = plot_eda_histogram(bundle.df_clean)
-            st.pyplot(fig_hist)
-            plt.close(fig_hist)
-
-        c_heat, c_table = st.columns([6, 6])
-        with c_heat:
-            fig_corr = plot_correlation_heatmap(bundle.df_clean)
-            st.pyplot(fig_corr)
-            plt.close(fig_corr)
-        with c_table:
-            st.markdown("**Ringkasan Statistik per Kecamatan (Juta Rp)**")
-            kec_summary = (
-                bundle.df_clean.groupby("kecamatan")[TARGET_COL]
-                .agg(Jumlah="count", Minimum="min", Median="median", Rata_Rata="mean", Maksimum="max")
-                .sort_values("Rata_Rata", ascending=False)
-                .round(1)
-                .reset_index()
-            )
-            st.dataframe(kec_summary, width="stretch", hide_index=True)
-
-        with st.expander("Pratinjau Data Mentah (`data/bandung_property.csv`)"):
-            st.dataframe(bundle.df_clean, width="stretch", hide_index=True)
-            csv_bytes = bundle.df_clean.to_csv(index=False).encode("utf-8")
             st.download_button(
-                "Unduh Dataset CSV",
-                data=csv_bytes,
-                file_name="bandung_property.csv",
+                "Unduh Tabel Proyeksi (CSV)",
+                data=proj_df.to_csv(index=False).encode("utf-8"),
+                file_name=f"proyeksi_{kecamatan.lower().replace(' ', '_')}_{int(buy_year)}.csv",
                 mime="text/csv",
             )
 
-        st.divider()
-        st.subheader("Ringkasan Rumus Matematis (Materi Pengenalan Pola)")
-        r1, r2 = st.columns(2)
-        with r1:
-            st.markdown("**4 Algoritma Regresi**")
-            st.markdown("1. **Regresi Linier Sederhana:**")
-            st.latex(r"\hat{y} = b_0 + b_1 x")
-            st.markdown("2. **Regresi Linier Berganda (Model Utama):**")
-            st.latex(r"\hat{y} = b_0 + b_1 x_1 + b_2 x_2 + \dots + b_n x_n")
-            st.markdown("3. **Regresi Polinomial (Derajat 2):**")
-            st.latex(r"\hat{y} = b_0 + \sum_{j=1}^{p} b_j x_j + \sum_{j=1}^{p} b_{jj} x_j^2 + \sum_{j<k} b_{jk} x_j x_k")
-            st.markdown("4. **Support Vector Regression (Kernel RBF):**")
-            st.latex(r"K(\mathbf{x}, \mathbf{x}') = \exp\!\left(-\gamma \|\mathbf{x} - \mathbf{x}'\|^2\right)")
+    # ------------------------------------------------------------------
+    # TAB 2: VALIDASI & EVALUASI 4 MODEL REGRESI
+    # ------------------------------------------------------------------
+    with tab2:
+        st.subheader("Perbandingan 4 Model Regresi (Split Kronologis + 5-Fold CV)")
+        st.caption(
+            f"Data Training: {len(bundle.train_df)} baris ({bundle.train_df['tahun'].min()}–{bundle.train_df['tahun'].max()}) | "
+            f"Data Testing (Unseen Future Years): {len(bundle.test_df)} baris ({bundle.test_df['tahun'].min()}–{bundle.test_df['tahun'].max()})"
+        )
+        st.dataframe(bundle.comparison_df, width="stretch", hide_index=True)
 
-        with r2:
-            st.markdown("**4 Metrik Evaluasi Wajib**")
-            st.markdown("1. **Mean Squared Error (MSE):**")
-            st.latex(r"\text{MSE} = \frac{1}{n}\sum_{i=1}^{n}(y_i - \hat{y}_i)^2")
-            st.markdown("2. **Root Mean Squared Error (RMSE):**")
-            st.latex(r"\text{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i - \hat{y}_i)^2}")
-            st.markdown("3. **Mean Absolute Error (MAE):**")
-            st.latex(r"\text{MAE} = \frac{1}{n}\sum_{i=1}^{n}|y_i - \hat{y}_i|")
-            st.markdown("4. **Koefisien Determinasi ($R^2$):**")
-            st.latex(r"R^2 = 1 - \frac{\sum_{i=1}^{n}(y_i - \hat{y}_i)^2}{\sum_{i=1}^{n}(y_i - \bar{y})^2}")
+        y_true = bundle.test_df["harga_per_m2_juta"].to_numpy()
+        y_pred = bundle.results[MODEL_LOG_LINEAR]["y_test_pred"]
+        residuals = y_true - y_pred
+
+        fig_val, axes_v = plt.subplots(1, 3, figsize=(15, 4.4))
+        short_names = ["Log-Linear\n(Utama)", "Linier\nSederhana", "Linier\nBerganda", "Polinomial\n(Deg 2)"]
+        x = np.arange(len(MODEL_ORDER))
+        w = 0.25
+        cv_col = [c for c in bundle.comparison_df.columns if "CV R2" in c][0]
+
+        axes_v[0].bar(x - w, bundle.comparison_df["Train R2"], w, label="Train R²", color="#1B4D7E")
+        axes_v[0].bar(x, bundle.comparison_df[cv_col], w, label="5-Fold CV R²", color="#2E8B57")
+        axes_v[0].bar(x + w, bundle.comparison_df["Test R2"], w, label="Unseen Test R²", color="#D9534F")
+        axes_v[0].axhline(0.0, color="#52606D", linewidth=0.9)
+        axes_v[0].set_xticks(x)
+        axes_v[0].set_xticklabels(short_names, fontsize=8.5)
+        axes_v[0].set_ylim(-0.15, 1.25)
+        axes_v[0].set_title("Evaluasi R² & Generalisasi", fontweight="bold")
+        axes_v[0].grid(axis="y", linestyle=":", alpha=0.5)
+        axes_v[0].legend(fontsize=7.5, loc="upper right", ncol=2)
+
+        min_v = float(min(y_true.min(), y_pred.min())) * 0.9
+        max_v = float(max(y_true.max(), y_pred.max())) * 1.05
+        axes_v[1].scatter(y_true, y_pred, color="#1B4D7E", alpha=0.85, edgecolor="white", s=50)
+        axes_v[1].plot([min_v, max_v], [min_v, max_v], "--", color="#D9534F", linewidth=1.6, label="Ideal (y = ŷ)")
+        axes_v[1].set_title("Actual vs Predicted (Unseen Test)", fontweight="bold")
+        axes_v[1].set_xlabel("Aktual (Jt/m²)")
+        axes_v[1].set_ylabel("Prediksi (Jt/m²)")
+        axes_v[1].grid(True, linestyle=":", alpha=0.5)
+        axes_v[1].legend(fontsize=8)
+
+        axes_v[2].scatter(y_pred, residuals, color="#2E8B57", alpha=0.85, edgecolor="white", s=50)
+        axes_v[2].axhline(0.0, color="#D9534F", linestyle="--", linewidth=1.6)
+        axes_v[2].set_title("Residual Plot Model Utama", fontweight="bold")
+        axes_v[2].set_xlabel("Prediksi (Jt/m²)")
+        axes_v[2].set_ylabel("Residual (Aktual − Prediksi)")
+        axes_v[2].grid(True, linestyle=":", alpha=0.5)
+
+        plt.tight_layout()
+        st.pyplot(fig_val, width="stretch")
+        plt.close(fig_val)
+
+        c1, c2 = st.columns(2)
+        with c1:
+            st.subheader("CAGR Riil Historis per Kecamatan")
+            cagr_df = pd.DataFrame(
+                [{"Kecamatan": k, "CAGR Riil (%/thn)": v} for k, v in sorted(bundle.kecamatan_real_cagr.items(), key=lambda kv: kv[1], reverse=True)]
+            )
+            st.dataframe(cagr_df, width="stretch", hide_index=True)
+        with c2:
+            st.subheader("Bobot Faktor Makroekonomi")
+            st.dataframe(bundle.factor_coefficients_df, width="stretch", hide_index=True)
+
+    # ------------------------------------------------------------------
+    # TAB 3: EKSPLORASI DATASET & RUMUS TEORI
+    # ------------------------------------------------------------------
+    with tab3:
+        st.subheader("Audit & Eksplorasi Dataset Historis")
+        a1, a2, a3, a4 = st.columns(4)
+        a1.metric("Jumlah Sampel Bersih", bundle.audit["clean_rows"])
+        a2.metric("Rentang Tahun", f"{bundle.audit['year_min']}–{bundle.audit['year_max']}")
+        a3.metric("Jumlah Kecamatan", bundle.audit["kecamatan_count"])
+        a4.metric("Baris Dibuang", bundle.audit["dropped_invalid_rows"])
+
+        pivot_df = bundle.df_clean.pivot(index="tahun", columns="kecamatan", values="harga_per_m2_juta")
+        fig_hist, ax_h = plt.subplots(figsize=(12, 4.5))
+        for col in pivot_df.columns:
+            ax_h.plot(pivot_df.index, pivot_df[col], marker="o", markersize=3.5, linewidth=1.7, label=col)
+        ax_h.set_title("Pergerakan Harga Tanah Historis per Kecamatan (Juta Rp / m²)", fontweight="bold")
+        ax_h.set_xlabel("Tahun")
+        ax_h.set_ylabel("Harga per m² (Juta Rp)")
+        ax_h.grid(True, linestyle=":", alpha=0.5)
+        ax_h.legend(ncol=5, fontsize=8, loc="upper left")
+        plt.tight_layout()
+        st.pyplot(fig_hist, width="stretch")
+        plt.close(fig_hist)
+
+        with st.expander("Lihat Data Mentah Lengkap & Unduh CSV"):
+            st.dataframe(bundle.df_clean, width="stretch", hide_index=True)
+            st.download_button(
+                "Unduh Dataset Bersih (CSV)",
+                data=bundle.df_clean.to_csv(index=False).encode("utf-8"),
+                file_name="bandung_land_historical_clean.csv",
+                mime="text/csv",
+            )
+
+        st.subheader("Landasan Matematis Model")
+        st.latex(r"I_t = \prod_{\tau = t_0 + 1}^{t} \left(1 + \frac{\pi_\tau}{100}\right), \qquad P^{\text{riil}}_t = \frac{P^{\text{nominal}}_t}{I_t}")
+        st.latex(r"\ln\left(\hat{P}^{\text{riil}}_{t,k}\right) = \beta_0 + \beta_k + (\gamma_0 + \gamma_k)(t - t_0) + \sum_{j} \theta_j (x_{j,t} - \bar{x}_{j,k})")
+        st.latex(r"\hat{P}^{\text{nominal}}_{T_{\text{beli}} + h} = \hat{P}^{\text{riil}}_{T_{\text{beli}} + h} \times I_{T_{\text{last}}} \cdot \left(1 + \frac{\pi_{\text{asumsi}}}{100}\right)^{T_{\text{beli}} + h - T_{\text{last}}}")
 
 
 if __name__ == "__main__":

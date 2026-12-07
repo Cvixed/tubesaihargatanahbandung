@@ -1,0 +1,4 @@
+tahun,kecamatan,harga_per_m2_juta,inflasi_persen,bi_rate_persen,pertumbuhan_pdrb_persen,pertumbuhan_penduduk_persen,indeks_infrastruktur,sumber_data
+2020,Dago,13.50,1.68,3.75,-2.28,1.10,8.6,Contoh: Rumah123 + BPS Inflasi
+2022,Dago,15.20,5.51,5.50,5.41,1.15,8.8,Contoh: BHUMI ZNT + BPS
+2024,Dago,17.40,1.57,6.00,5.10,1.20,9.0,Contoh: Survei Listing + BI
