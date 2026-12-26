@@ -1,0 +1,44 @@
+Berikut daftar sumber dataset yang dipakai BumiPrice
+
+1. Inflasi Tahunan IHK
+   Instansi : Badan Pusat Statistik (BPS)
+   Menu     : Statistik Ekonomi & Perdagangan -> Inflasi
+   Tautan   : https://www.bps.go.id/
+
+2. Suku Bunga Acuan (BI-Rate / BI7DRR)
+   Instansi : Bank Indonesia (BI)
+   Menu     : Moneter -> BI-Rate
+   Tautan   : https://www.bi.go.id/
+
+3. Laju Pertumbuhan PDRB ADHK Kota Bandung
+   Instansi : BPS Kota Bandung
+   Menu     : Produk Domestik Regional Bruto (PDRB)
+   Tautan   : https://bandungkota.bps.go.id/
+
+4. Jumlah & Laju Pertumbuhan Penduduk Kota Bandung
+   Instansi : BPS Kota Bandung
+   Menu     : Kependudukan / Publikasi "Kota Bandung Dalam Angka"
+   Tautan   : https://bandungkota.bps.go.id/
+
+5. Indeks Komposit & Pertumbuhan YoY IHPR Bandung
+   Instansi : Bank Indonesia (BI)
+   Publikasi: Laporan Triwulanan Survei Harga Properti Residensial (SHPR)
+   Tautan   : https://www.bi.go.id/
+
+6. HARGA ACUAN TANAH PER KECAMATAN DI KOTA BANDUNG
+	A. Acuan Tahun 2023 (Mean Terpublikasi)
+	   - Wilayah : Sumur Bandung (12.43 Jt/m2), Astana Anyar (10.57 Jt/m2), Regol (10.19 Jt/m2), Cibiru (3.97 Jt/m2)
+	   - Sumber  : Riset Pasar Brighton Real Estate
+	   - Tautan  : https://www.brighton.co.id/
+	
+	B. Acuan Tahun 2024 (Titik Tengah / Median Kisaran Listing Tanah Kosong & NJOP)
+	   - Wilayah : Lengkong (12.00 Jt/m2), Dago (10.50 Jt/m2), Setiabudi (8.25 Jt/m2), Buah Batu (7.00 Jt/m2), Antapani (6.75 Jt/m2), 
+                       Arcamanik (5.50 Jt/m2)
+	   - Sumber  : Rumah123, 99.co, dan kisaran NJOP Bapenda Kota Bandung
+	   - Tautan  :* https://www.rumah123.com/
+		      * https://www.99.co/id/
+
+6. Nilai Indikasi Rata-Rata (NIR) Peta Zona Nilai Tanah (ZNT) Kota Bandung
+   Instansi : Kementerian Agraria dan Tata Ruang / Badan Pertanahan Nasional
+   Portal   : BHUMI ATR/BPN
+   Tautan   : https://bhumi.atrbpn.go.id/
