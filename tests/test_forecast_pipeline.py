@@ -34,6 +34,7 @@ class TestLandForecastPipeline(unittest.TestCase):
 
     def test_chronological_split_min_100_samples_and_pure_regression(self) -> None:
         self.assertEqual(DEFAULT_DATASET_PATH.name, "Tabel_Bab_Data_BumiPrice_Bandung.xlsx")
+        self.assertEqual(DEFAULT_DATASET_PATH.parent.name.lower(), "datafix")
         self.assertEqual(self.bundle.audit["clean_rows"], 160)
         self.assertGreaterEqual(self.bundle.audit["clean_rows"], MIN_TUBES_SAMPLES)
         self.assertTrue(self.bundle.audit["meets_min_100_samples"])

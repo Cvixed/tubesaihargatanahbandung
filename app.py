@@ -736,7 +736,7 @@ def main() -> None:
         else:
             bundle = get_default_bundle()
             st.caption(
-                f"Dataset aktif: {DEFAULT_DATASET_PATH.name} ({bundle.audit['clean_rows']} sampel, "
+                f"Dataset aktif: {DEFAULT_DATASET_PATH.parent.name}/{DEFAULT_DATASET_PATH.name} ({bundle.audit['clean_rows']} sampel, "
                 f"{bundle.audit['year_min']}–{bundle.audit['year_max']})."
             )
 
@@ -1476,7 +1476,7 @@ def main() -> None:
                     "Skor penilaian ketersediaan akses jalan utama, gerbang tol, stasiun kereta/transportasi publik, kampus, dan pusat bisnis pada suatu kecamatan. "
                     "Skor lebih tinggi umumnya berasosiasi dengan nilai tanah yang lebih tinggi."
                 ),
-                "example": "Kecamatan pusat kota seperti Sumur Bandung memiliki skor di atas 9,30, sedangkan kawasan pinggiran timur Cibiru terus meningkat seiring akses tol dan kampus.",
+                "example": "Skor berkisar 1,0–10,0; bila kolom ini dikosongkan pada dataset Datafix, pipeline otomatis memakai nilai netral 8,50 agar model tetap stabil.",
             },
             {
                 "term": "R² (Koefisien Determinasi)",

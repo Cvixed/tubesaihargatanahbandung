@@ -24,16 +24,16 @@ Proyek **Tugas Besar Kecerdasan Buatan (Semester Ganjil 2026/2027)** — Topik *
 
 | Model Regresi | Train $R^2$ | 5-Fold CV $R^2$ | Test $R^2$ | Test MSE | Test RMSE ($\text{Jt/m}^2$) | Test MAE ($\text{Jt/m}^2$) | Status Generalisasi |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Regresi Log-Linear Makro (Utama)** | **`0.9967`** | **`0.9938`** | **`0.9181`** | **`0.6123`** | **`0.7825`** | **`0.7355`** | **Good Fit (Stabil)** |
+| **Regresi Log-Linear Makro (Utama)** | **`0.9969`** | **`0.9941`** | **`0.9308`** | **`0.5176`** | **`0.7195`** | **`0.6654`** | **Good Fit (Stabil)** |
 | Regresi Linier Sederhana | `0.1898` | `0.1124` | `-0.0961` | `8.1954` | `2.8628` | `2.4567` | Underfitting |
-| Regresi Linier Berganda (OLS) | `0.9893` | `0.9854` | `0.8722` | `0.9556` | `0.9776` | `0.9243` | Good Fit (Stabil) |
-| Regresi Polinomial (Deg 2) | `0.9438` | `0.9178` | `0.7497` | `1.8716` | `1.3680` | `1.0654` | Indikasi Overfitting |
+| Regresi Linier Berganda (OLS) | `0.9730` | `0.9626` | `0.8532` | `1.0979` | `1.0478` | `0.9243` | Good Fit (Stabil) |
+| Regresi Polinomial (Deg 2) | `0.7528` | `0.6123` | `0.5767` | `3.1651` | `1.7791` | `1.5166` | Indikasi Overfitting |
 
 ---
 
 ## 2. Dataset & Sumber Resmi untuk Verifikasi
 
-Seluruh data pada [`Tabel_Bab_Data_BumiPrice_Bandung.xlsx`](Tabel_Bab_Data_BumiPrice_Bandung.xlsx) (sheet `Dataset_160_Baris`) dan [`data/bandung_land_historical.csv`](data/bandung_land_historical.csv) (**160 baris = 16 tahun `2010–2025` × 10 kecamatan**, `0` missing value) berasal dari publikasi resmi pemerintah, bank sentral, dan riset pasar properti Indonesia. Parameter makro pada simulasi web dan CLI dikalibrasi otomatis dari dataset historis ini (`inflasi majemuk 2010–2025 = 3.77%/thn`; data aktual terakhir `2025`: BI-Rate `4.75%`, PDRB `5.29%`, pertumbuhan penduduk `1.04%`).
+Seluruh data utama pada [`Datafix/Tabel_Bab_Data_BumiPrice_Bandung.xlsx`](Datafix/Tabel_Bab_Data_BumiPrice_Bandung.xlsx) (sheet `Dataset_160_Baris`) dan catatan sumber [`Datafix/Sumber_Data.txt`](Datafix/Sumber_Data.txt) (**160 baris = 16 tahun `2010–2025` × 10 kecamatan**) berasal dari publikasi resmi pemerintah, bank sentral, dan riset pasar properti Indonesia. Parameter makro pada simulasi web dan CLI dikalibrasi otomatis dari dataset historis ini (`inflasi majemuk 2010–2025 = 3.77%/thn`; data aktual terakhir `2025`: BI-Rate `4.75%`, PDRB `5.29%`, pertumbuhan penduduk `1.04%`).
 
 ### A. Tabel Nilai Makroekonomi & IHPR Bandung (`2010–2025`)
 
@@ -77,11 +77,14 @@ Seluruh data pada [`Tabel_Bab_Data_BumiPrice_Bandung.xlsx`](Tabel_Bab_Data_BumiP
 
 ```text
 tubesaihargatanahbandung/
+├── Datafix/
+│   ├── Tabel_Bab_Data_BumiPrice_Bandung.xlsx  # Workbook Excel sumber data utama (160 baris)
+│   └── Sumber_Data.txt                        # Daftar rujukan resmi sumber dataset
 ├── data/
-│   ├── bandung_land_historical.csv            # Dataset terverifikasi (160 baris, 2010–2025)
+│   ├── bandung_land_historical.csv            # Cadangan CSV historis (160 baris, 2010–2025)
 │   └── template_input_manual.csv              # Template kolom CSV untuk unggah dataset kustom
-├── datafix/                                   # Direktori berkas dataset final terkurasi
-├── hitunganmanual/                            # Direktori berkas dokumentasi perhitungan manual
+├── hitunganmanual/
+│   └── Perhitungan_Manual_BumiPrice.xlsx      # Dokumen Excel perhitungan manual 4 model
 ├── outputs/
 │   ├── proyeksi_dago_2026.png                 # Grafik proyeksi jangka panjang & 4 model
 │   └── evaluasi_validasi_model.png            # Grafik R², Actual vs Predicted, & Residual Plot
@@ -90,7 +93,6 @@ tubesaihargatanahbandung/
 ├── .streamlit/
 │   └── config.toml                            # Konfigurasi tema Light Mode aplikasi Streamlit
 ├── Analisis_Regresi_BumiPrice_Bandung.pptx    # Slide presentasi hasil analisis & proyeksi
-├── Tabel_Bab_Data_BumiPrice_Bandung.xlsx      # Workbook Excel sumber data utama (160 baris)
 ├── app.py                                     # Website interaktif Streamlit (4 tab)
 ├── generate_ppt.py                            # Script generator slide presentasi tersinkronisasi
 ├── land_forecast_pipeline.py                  # Core ML pipeline (4 model Regresi murni)

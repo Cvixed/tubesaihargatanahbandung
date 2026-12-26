@@ -27,7 +27,11 @@ from sklearn.preprocessing import OneHotEncoder, PolynomialFeatures, StandardSca
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-DEFAULT_EXCEL_PATH = PROJECT_ROOT / "Tabel_Bab_Data_BumiPrice_Bandung.xlsx"
+DEFAULT_EXCEL_PATH = PROJECT_ROOT / "Datafix" / "Tabel_Bab_Data_BumiPrice_Bandung.xlsx"
+if not DEFAULT_EXCEL_PATH.exists():
+    _lower_excel = PROJECT_ROOT / "datafix" / "Tabel_Bab_Data_BumiPrice_Bandung.xlsx"
+    if _lower_excel.exists():
+        DEFAULT_EXCEL_PATH = _lower_excel
 DEFAULT_CSV_PATH = PROJECT_ROOT / "data" / "bandung_land_historical.csv"
 DEFAULT_DATASET_PATH = DEFAULT_EXCEL_PATH
 MIN_TUBES_SAMPLES = 100
