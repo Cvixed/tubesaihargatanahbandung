@@ -1,6 +1,6 @@
 # BumiPrice Long-Horizon — Prediksi Pola & Proyeksi Harga Tanah Bandung (Python + Streamlit)
 
-Proyek **Tugas Besar Kecerdasan Buatan (Semester Ganjil 2026/2027)** — Topik **Pengenalan Pola berbasis Pembelajaran Mesin (Regresi)** untuk mengenali pola historis harga tanah per $\text{m}^2$ di Kota Bandung (`2010–2025`, `160` sampel) dengan faktor makroekonomi (**inflasi, BI-Rate, PDRB, pertumbuhan penduduk, dan indeks infrastruktur**), membandingkan **harga saat beli sekarang vs 5 hingga 100+ tahun ke depan** (Nilai Nominal vs Daya Beli Riil), serta menyediakan **script CLI Python** dan **website interaktif Streamlit**.
+Proyek **Tugas Besar Kecerdasan Buatan (Semester Ganjil 2026/2027)** — Topik **Pengenalan Pola berbasis Pembelajaran Mesin (Regresi)** untuk mengenali pola historis harga tanah per m² di Kota Bandung (`2010–2025`, `160` sampel) dengan faktor makroekonomi (**inflasi, BI-Rate, PDRB, pertumbuhan penduduk, dan indeks infrastruktur**), membandingkan **harga saat beli sekarang vs 5 hingga 100+ tahun ke depan** (Nilai Nominal vs Daya Beli Riil), serta menyediakan **script CLI Python** dan **website interaktif Streamlit**.
 
 ---
 
@@ -8,21 +8,21 @@ Proyek **Tugas Besar Kecerdasan Buatan (Semester Ganjil 2026/2027)** — Topik *
 
 ### A. Tahapan Pengolahan Data & Pencegahan *Data Leakage*
 1. **Rekonstruksi Harga Tanah Historis (*Backcasting* IHPR):**
-   $$P_{t,k} = P_{\text{acuan}, k} \times \frac{\text{IHPR}_t}{\text{IHPR}_{\text{tahun acuan } k}}$$
-2. **Indeks Inflasi Kumulatif ($I_t$) & Harga Riil ($P^{\text{riil}}_t$):**
-   $$I_{2010} = 1.0, \qquad I_t = I_{t-1} \times \left(1 + \frac{\pi_t}{100}\right), \qquad P^{\text{riil}}_t = \frac{P^{\text{nominal}}_t}{I_t}$$
+   `P(t, k) = P_acuan(k) × (IHPR(t) / IHPR(tahun_acuan_k))`
+2. **Indeks Inflasi Kumulatif (`I_t`) & Harga Riil (`P_riil`):**
+   `I_2010 = 1.0`, `I_t = I_{t-1} × (1 + inflasi_t / 100)`, dan `P_riil(t) = P_nominal(t) / I_t`
 3. **Split Kronologis & Cross-Validation:**
    - **Data Training:** `2010–2022` (`130` baris = `13` tahun × `10` kecamatan) + `5-Fold Cross-Validation`.
    - **Unseen Future Test:** `2023–2025` (`30` baris = `3` tahun × `10` kecamatan).
    - Seluruh `SimpleImputer`, `StandardScaler`, dan `OneHotEncoder` dibungkus dalam `sklearn.pipeline.Pipeline` dan hanya di-*fit* pada data latih.
 
 ### B. Empat Variasi Model Regresi & Hasil Evaluasi
-1. **Regresi Log-Linear Makro (Model Utama — `LogLinearMacroRegressor`):** memodelkan $\ln(P^{\text{riil}}_{t,k})$ per kecamatan terhadap tren waktu (`Ridge α=1.0`) + deviasi 4 faktor makro (`Ridge α=5.0`), lalu merekonstruksi harga nominal dengan inflasi majemuk ke tahun target.
-2. **Regresi Linier Sederhana:** $\hat{y} = b_0 + b_1 \cdot (\text{tahun} - 2010)$ sebagai baseline 1 fitur waktu.
+1. **Regresi Log-Linear Makro (Model Utama — `LogLinearMacroRegressor`):** memodelkan `ln(P_riil)` per kecamatan terhadap tren waktu (`Ridge α=1.0`) + deviasi 4 faktor makro (`Ridge α=5.0`), lalu merekonstruksi harga nominal dengan inflasi majemuk ke tahun target.
+2. **Regresi Linier Sederhana:** `ŷ = b₀ + b₁ · (tahun - 2010)` sebagai baseline 1 fitur waktu.
 3. **Regresi Linier Berganda (OLS):** menggabungkan `tahun_relatif`, 5 faktor makroekonomi, dan *One-Hot Encoding* `10` kecamatan.
 4. **Regresi Polinomial Derajat 2:** memperluas fitur numerik dengan suku kuadratik & interaksi (`Ridge α=15.0`).
 
-| Model Regresi | Train $R^2$ | 5-Fold CV $R^2$ | Test $R^2$ | Test MSE | Test RMSE ($\text{Jt/m}^2$) | Test MAE ($\text{Jt/m}^2$) | Status Generalisasi |
+| Model Regresi | Train R² | 5-Fold CV R² | Test R² | Test MSE | Test RMSE (Jt/m²) | Test MAE (Jt/m²) | Status Generalisasi |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Regresi Log-Linear Makro (Utama)** | **`0.9969`** | **`0.9941`** | **`0.9308`** | **`0.5176`** | **`0.7195`** | **`0.6654`** | **Good Fit (Stabil)** |
 | Regresi Linier Sederhana | `0.1898` | `0.1124` | `-0.0961` | `8.1954` | `2.8628` | `2.4567` | Underfitting |
@@ -58,18 +58,18 @@ Seluruh data utama pada [`Datafix/Tabel_Bab_Data_BumiPrice_Bandung.xlsx`](Datafi
 
 ### B. Harga Acuan Tanah 10 Kecamatan Bandung & Sumber Verifikasinya
 
-| Kecamatan | Tahun Acuan | Harga Acuan ($\text{Jt Rp}/\text{m}^2$) | Rentang / Nilai Sumber Asli | Sumber Verifikasi |
+| Kecamatan | Tahun Acuan | Harga Acuan (Jt Rp/m²) | Rentang / Nilai Sumber Asli | Sumber Verifikasi |
 | :--- | :---: | :---: | :--- | :--- |
-| **Sumur Bandung** | `2023` | `12.43` | Mean terpublikasi **Rp 12.425.000/$\text{m}^2$** | **Brighton Real Estate** (`https://www.brighton.co.id/`) |
-| **Astana Anyar** | `2023` | `10.57` | Mean terpublikasi **Rp 10.567.860/$\text{m}^2$** | **Brighton Real Estate** (`https://www.brighton.co.id/`) |
-| **Regol** | `2023` | `10.19` | Mean terpublikasi **Rp 10.186.790/$\text{m}^2$** | **Brighton Real Estate** (`https://www.brighton.co.id/`) |
-| **Cibiru** | `2023` | `3.97` | Mean terpublikasi **Rp 3.970.130/$\text{m}^2$** | **Brighton Real Estate** (`https://www.brighton.co.id/`) |
-| **Lengkong** | `2024` | `12.00` | Titik tengah kisaran NJOP **Rp 6–18 Jt/$\text{m}^2$** | **Bapenda / Rumah123 / 99.co** |
-| **Dago** | `2024` | `10.50` | Titik tengah kisaran **Rp 6–15 Jt/$\text{m}^2$** | **Rumah123 & 99.co** |
-| **Setiabudi** | `2024` | `8.25` | Titik tengah kisaran **Rp 4.5–12 Jt/$\text{m}^2$** | **Rumah123** |
-| **Buah Batu** | `2024` | `7.00` | Titik tengah kisaran **Rp 4–10 Jt/$\text{m}^2$** | **Rumah123 & 99.co** |
-| **Antapani** | `2024` | `6.75` | Titik tengah kisaran **Rp 5–8.5 Jt/$\text{m}^2$** | **Rumah123 & 99.co** |
-| **Arcamanik** | `2024` | `5.50` | Titik tengah kisaran **Rp 4–7 Jt/$\text{m}^2$** | **Rumah123 & 99.co** |
+| **Sumur Bandung** | `2023` | `12.43` | Mean terpublikasi **Rp 12.425.000/m²** | **Brighton Real Estate** (`https://www.brighton.co.id/`) |
+| **Astana Anyar** | `2023` | `10.57` | Mean terpublikasi **Rp 10.567.860/m²** | **Brighton Real Estate** (`https://www.brighton.co.id/`) |
+| **Regol** | `2023` | `10.19` | Mean terpublikasi **Rp 10.186.790/m²** | **Brighton Real Estate** (`https://www.brighton.co.id/`) |
+| **Cibiru** | `2023` | `3.97` | Mean terpublikasi **Rp 3.970.130/m²** | **Brighton Real Estate** (`https://www.brighton.co.id/`) |
+| **Lengkong** | `2024` | `12.00` | Titik tengah kisaran NJOP **Rp 6–18 Jt/m²** | **Bapenda / Rumah123 / 99.co** |
+| **Dago** | `2024` | `10.50` | Titik tengah kisaran **Rp 6–15 Jt/m²** | **Rumah123 & 99.co** |
+| **Setiabudi** | `2024` | `8.25` | Titik tengah kisaran **Rp 4.5–12 Jt/m²** | **Rumah123** |
+| **Buah Batu** | `2024` | `7.00` | Titik tengah kisaran **Rp 4–10 Jt/m²** | **Rumah123 & 99.co** |
+| **Antapani** | `2024` | `6.75` | Titik tengah kisaran **Rp 5–8.5 Jt/m²** | **Rumah123 & 99.co** |
+| **Arcamanik** | `2024` | `5.50` | Titik tengah kisaran **Rp 4–7 Jt/m²** | **Rumah123 & 99.co** |
 
 ---
 
