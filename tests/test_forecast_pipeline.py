@@ -33,6 +33,8 @@ class TestLandForecastPipeline(unittest.TestCase):
         cls.bundle = train_and_evaluate_models(DEFAULT_DATASET_PATH)
 
     def test_chronological_split_min_100_samples_and_pure_regression(self) -> None:
+        self.assertEqual(DEFAULT_DATASET_PATH.name, "Tabel_Bab_Data_BumiPrice_Bandung.xlsx")
+        self.assertEqual(self.bundle.audit["clean_rows"], 160)
         self.assertGreaterEqual(self.bundle.audit["clean_rows"], MIN_TUBES_SAMPLES)
         self.assertTrue(self.bundle.audit["meets_min_100_samples"])
         self.assertLess(
@@ -178,7 +180,10 @@ class TestLandForecastPipeline(unittest.TestCase):
         at = AppTest.from_file(str(app_path), default_timeout=30)
         at.run()
         self.assertEqual(len(at.exception), 0, f"Streamlit exception: {at.exception}")
-        self.assertEqual(len(at.tabs), 3)
+        self.assertEqual(len(at.tabs), 4)
+
+        at.text_input(key="glossary_search").set_value("CAGR").run()
+        self.assertEqual(len(at.exception), 0, f"Glossary search exception: {at.exception}")
 
 
 if __name__ == "__main__":

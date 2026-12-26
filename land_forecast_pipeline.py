@@ -27,16 +27,18 @@ from sklearn.preprocessing import OneHotEncoder, PolynomialFeatures, StandardSca
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-DEFAULT_DATASET_PATH = PROJECT_ROOT / "data" / "bandung_land_historical.csv"
+DEFAULT_EXCEL_PATH = PROJECT_ROOT / "Tabel_Bab_Data_BumiPrice_Bandung.xlsx"
+DEFAULT_CSV_PATH = PROJECT_ROOT / "data" / "bandung_land_historical.csv"
+DEFAULT_DATASET_PATH = DEFAULT_EXCEL_PATH
 MIN_TUBES_SAMPLES = 100
 
 CORE_REQUIRED_COLUMNS = ["tahun", "kecamatan", "harga_per_m2_juta"]
 MACRO_FEATURE_DEFAULTS: Dict[str, float] = {
-    "inflasi_persen": 3.50,
-    "bi_rate_persen": 5.75,
-    "pertumbuhan_pdrb_persen": 5.20,
-    "pertumbuhan_penduduk_persen": 1.25,
-    "indeks_infrastruktur": 6.50,
+    "inflasi_persen": 2.92,
+    "bi_rate_persen": 4.75,
+    "pertumbuhan_pdrb_persen": 5.29,
+    "pertumbuhan_penduduk_persen": 1.04,
+    "indeks_infrastruktur": 8.50,
 }
 MACRO_COLUMNS = list(MACRO_FEATURE_DEFAULTS.keys())
 NON_INFLATION_MACRO_COLUMNS = [
@@ -166,6 +168,8 @@ class LandForecastBundle:
     year_inflation_index: Dict[int, float]
     kecamatan_list: List[str]
     macro_defaults: Dict[str, float]
+    macro_latest: Dict[str, float]
+    macro_historical_mean: Dict[str, float]
     kecamatan_macro_defaults: Dict[str, Dict[str, float]]
     train_df: pd.DataFrame
     test_df: pd.DataFrame
@@ -223,19 +227,58 @@ def _build_cumulative_inflation_index(df: pd.DataFrame) -> Tuple[int, Dict[int, 
     return base_year, index_map
 
 
-def load_and_clean_dataset(
-    source: Path | str | pd.DataFrame = DEFAULT_DATASET_PATH,
-) -> Tuple[pd.DataFrame, Dict[str, Any], int, Dict[int, float]]:
-    """Memuat, memvalidasi, dan membersihkan dataset historis harga tanah."""
+def _read_excel_smart(source: Any) -> pd.DataFrame:
+    """Membaca sheet dataset dari file Excel (.xlsx/.xls) dengan deteksi otomatis baris header."""
+    with pd.ExcelFile(source) as xl:
+        preferred = [s for s in ("Dataset_160_Baris", "Dataset_170_Baris") if s in xl.sheet_names]
+        candidates = preferred + [s for s in xl.sheet_names if s not in preferred]
+
+        required_set = set(CORE_REQUIRED_COLUMNS)
+        for sheet in candidates:
+            preview = pd.read_excel(xl, sheet_name=sheet, header=None, nrows=10)
+            for row_idx in range(len(preview)):
+                row_vals = {
+                    str(v).strip()
+                    for v in preview.iloc[row_idx].tolist()
+                    if pd.notna(v)
+                }
+                if required_set.issubset(row_vals):
+                    df = pd.read_excel(xl, sheet_name=sheet, header=row_idx)
+                    df.columns = [str(c).strip() for c in df.columns]
+                    return df
+
+        df = pd.read_excel(xl, sheet_name=candidates[0])
+        df.columns = [str(c).strip() for c in df.columns]
+        return df
+
+
+def _read_dataset_source(source: Path | str | pd.DataFrame | Any) -> pd.DataFrame:
+    """Memuat DataFrame dari DataFrame, file Excel (.xlsx/.xls), atau file CSV."""
     if isinstance(source, pd.DataFrame):
-        raw_df = source.copy()
-    else:
+        return source.copy()
+
+    if isinstance(source, (str, Path)):
         path = Path(source)
         if not path.exists():
             raise FileNotFoundError(
-                f"Dataset tidak ditemukan di '{path}'. Pastikan file CSV tersedia."
+                f"Dataset tidak ditemukan di '{path}'. Pastikan file Excel/CSV tersedia."
             )
-        raw_df = pd.read_csv(path)
+        if path.suffix.lower() in {".xlsx", ".xls", ".xlsm"}:
+            return _read_excel_smart(path)
+        return pd.read_csv(path, sep=None, engine="python", encoding="utf-8-sig")
+
+    # File-like object (mis. UploadedFile dari Streamlit)
+    name = str(getattr(source, "name", "")).lower()
+    if name.endswith((".xlsx", ".xls", ".xlsm")):
+        return _read_excel_smart(source)
+    return pd.read_csv(source, sep=None, engine="python", encoding="utf-8-sig")
+
+
+def load_and_clean_dataset(
+    source: Path | str | pd.DataFrame | Any = DEFAULT_DATASET_PATH,
+) -> Tuple[pd.DataFrame, Dict[str, Any], int, Dict[int, float]]:
+    """Memuat, memvalidasi, dan membersihkan dataset historis harga tanah."""
+    raw_df = _read_dataset_source(source)
 
     missing_core = [c for c in CORE_REQUIRED_COLUMNS if c not in raw_df.columns]
     if missing_core:
@@ -397,10 +440,24 @@ def train_and_evaluate_models(
     kecamatan_list = sorted(clean_df["kecamatan"].unique().tolist())
 
     latest_year = int(clean_df["tahun"].max())
-    recent_slice = clean_df[clean_df["tahun"] >= max(base_year, latest_year - 2)]
-    macro_defaults = {
-        col: round(float(recent_slice[col].mean()), 2) for col in MACRO_COLUMNS
+    latest_slice = clean_df[clean_df["tahun"] == latest_year]
+    span_years = max(1, latest_year - base_year)
+    hist_inflasi_geom = ((year_inf_index[latest_year] ** (1.0 / span_years)) - 1.0) * 100.0
+
+    macro_latest = {
+        col: round(float(latest_slice[col].mean()), 2) for col in MACRO_COLUMNS
     }
+    macro_historical_mean = {
+        col: round(float(clean_df[col].mean()), 2) for col in MACRO_COLUMNS
+    }
+    macro_historical_mean["inflasi_persen"] = round(float(hist_inflasi_geom), 2)
+
+    # Parameter terkalibrasi otomatis dari dataset:
+    # - Inflasi memakai rata-rata majemuk historis penuh (2010-2025) untuk proyeksi jangka panjang
+    # - Variabel makro lain memakai nilai aktual tahun terakhir (2025)
+    macro_defaults = dict(macro_latest)
+    macro_defaults["inflasi_persen"] = macro_historical_mean["inflasi_persen"]
+
     kecamatan_macro_defaults: Dict[str, Dict[str, float]] = {}
     for kec in kecamatan_list:
         kec_rows = clean_df[clean_df["kecamatan"] == kec].sort_values("tahun")
@@ -539,6 +596,8 @@ def train_and_evaluate_models(
         year_inflation_index=year_inf_index,
         kecamatan_list=kecamatan_list,
         macro_defaults=macro_defaults,
+        macro_latest=macro_latest,
+        macro_historical_mean=macro_historical_mean,
         kecamatan_macro_defaults=kecamatan_macro_defaults,
         train_df=train_df,
         test_df=test_df,
@@ -655,7 +714,7 @@ def project_land_horizon(
     for idx, h in enumerate(clean_horizons):
         year = target_years[idx]
         nom_m2 = float(primary_raw[idx] * calibration_ratio)
-        cum_inf_since_buy = (1.0 + inflasi_rate) ** h
+        cum_inf_since_buy = float(inf_indices[idx] / max(inf_indices[0], 1e-9))
         real_m2 = nom_m2 / cum_inf_since_buy
 
         total_nom_juta = nom_m2 * luas_tanah_m2

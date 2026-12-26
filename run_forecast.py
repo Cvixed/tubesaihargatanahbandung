@@ -170,7 +170,7 @@ def save_projection_plot(
     ax2.legend(fontsize=8.5, loc="upper left")
 
     fig.suptitle(
-        f"Analisis Regresi AI Proyeksi Harga Tanah Jangka Panjang | Inflasi Asumsi: {projection['macro_scenario']['inflasi_persen']:.2f}%/thn",
+        f"Analisis Regresi AI Proyeksi Harga Tanah Jangka Panjang | Inflasi Terkalibrasi: {projection['macro_scenario']['inflasi_persen']:.2f}%/thn",
         fontsize=12,
         fontweight="bold",
         y=0.99,
@@ -291,7 +291,7 @@ def print_report(bundle: LandForecastBundle, projection: Dict[str, object]) -> N
         f"[5] PERBANDINGAN BELI SEKARANG vs MASA DEPAN — {kec.upper()} | Luas: {luas:,.1f} m² | Tahun Beli: {buy_year}"
     )
     print(
-        f"    Asumsi Makro: Inflasi={macro['inflasi_persen']:.2f}%/thn | BI-Rate={macro['bi_rate_persen']:.2f}% | "
+        f"    Parameter Makro (Dataset): Inflasi={macro['inflasi_persen']:.2f}%/thn | BI-Rate={macro['bi_rate_persen']:.2f}% | "
         f"PDRB={macro['pertumbuhan_pdrb_persen']:.2f}% | Penduduk={macro['pertumbuhan_penduduk_persen']:.2f}% | "
         f"Infra={macro['indeks_infrastruktur']:.2f}/10"
     )
@@ -359,7 +359,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Prediksi pola harga tanah jangka panjang (beberapa tahun hingga ratusan tahun) berbasis AI (Regresi)."
     )
-    parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET_PATH, help="Path file CSV dataset historis.")
+    parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET_PATH, help="Path file Excel (.xlsx) atau CSV dataset historis.")
     parser.add_argument("--kecamatan", type=str, default=None, help="Nama kecamatan/wilayah pada dataset.")
     parser.add_argument("--luas", type=float, default=100.0, help="Luas tanah dalam m² (default: 100).")
     parser.add_argument("--tahun-beli", type=int, default=2026, help="Tahun pembelian awal (default: 2026).")
@@ -446,7 +446,7 @@ def main() -> None:
 
     print("=== SIMULASI PROYEKSI HARGA TANAH JANGKA PANJANG (AI REGRESI) ===")
     chosen_ds_str = _prompt_text(
-        "Path file dataset CSV",
+        "Path file dataset Excel/CSV",
         str(args.dataset.relative_to(PROJECT_ROOT)) if args.dataset.is_absolute() else str(args.dataset),
     )
     chosen_ds_path = Path(chosen_ds_str)
@@ -484,13 +484,13 @@ def main() -> None:
     horizons = _parse_horizons_str(horizons_str)
 
     kec_macro = bundle.kecamatan_macro_defaults[kec]
-    ubah_makro = _prompt_text("Ubah asumsi faktor makro (inflasi, BI-Rate, PDRB, dll)? (y/n)", "n").lower()
+    ubah_makro = _prompt_text("Override parameter makro secara manual (skenario kustom)? (y/n)", "n").lower()
     macro_overrides = {}
     if ubah_makro.startswith("y"):
-        macro_overrides["inflasi_persen"] = _prompt_float("  Asumsi inflasi rata-rata (%/thn)", kec_macro["inflasi_persen"])
-        macro_overrides["bi_rate_persen"] = _prompt_float("  Asumsi BI-Rate rata-rata (%)", kec_macro["bi_rate_persen"])
-        macro_overrides["pertumbuhan_pdrb_persen"] = _prompt_float("  Asumsi pertumbuhan PDRB (%/thn)", kec_macro["pertumbuhan_pdrb_persen"])
-        macro_overrides["pertumbuhan_penduduk_persen"] = _prompt_float("  Asumsi pertumbuhan penduduk (%/thn)", kec_macro["pertumbuhan_penduduk_persen"])
+        macro_overrides["inflasi_persen"] = _prompt_float("  Inflasi rata-rata (%/thn)", kec_macro["inflasi_persen"])
+        macro_overrides["bi_rate_persen"] = _prompt_float("  BI-Rate (%)", kec_macro["bi_rate_persen"])
+        macro_overrides["pertumbuhan_pdrb_persen"] = _prompt_float("  Pertumbuhan PDRB (%/thn)", kec_macro["pertumbuhan_pdrb_persen"])
+        macro_overrides["pertumbuhan_penduduk_persen"] = _prompt_float("  Pertumbuhan penduduk (%/thn)", kec_macro["pertumbuhan_penduduk_persen"])
         macro_overrides["indeks_infrastruktur"] = _prompt_float("  Skor indeks infrastruktur (1-10)", kec_macro["indeks_infrastruktur"])
 
     projection = project_land_horizon(

@@ -1,99 +1,39 @@
 # BumiPrice Long-Horizon — Prediksi Pola & Proyeksi Harga Tanah Bandung (Python + Streamlit)
 
-Proyek **Tugas Besar Kecerdasan Buatan (Semester Ganjil 2026/2027)** — Topik **Pengenalan Pola berbasis Pembelajaran Mesin (Regresi)** untuk mengenali pola historis harga tanah per $\text{m}^2$ di Kota Bandung (`2010–2025`, `160` sampel) dengan faktor makroekonomi (**inflasi, BI-Rate, PDRB, pertumbuhan penduduk, dan indeks infrastruktur**), membandingkan **harga saat beli sekarang vs 5 hingga 100+ tahun ke depan**, serta menyediakan **script CLI Python** dan **website interaktif Streamlit**.
+Proyek **Tugas Besar Kecerdasan Buatan (Semester Ganjil 2026/2027)** — Topik **Pengenalan Pola berbasis Pembelajaran Mesin (Regresi)** untuk mengenali pola historis harga tanah per $\text{m}^2$ di Kota Bandung (`2010–2025`, `160` sampel) dengan faktor makroekonomi (**inflasi, BI-Rate, PDRB, pertumbuhan penduduk, dan indeks infrastruktur**), membandingkan **harga saat beli sekarang vs 5 hingga 100+ tahun ke depan** (Nilai Nominal vs Daya Beli Riil), serta menyediakan **script CLI Python** dan **website interaktif Streamlit**.
 
 ---
 
-## 1. Pembagian Tugas Tim (3 Orang) & Panduan Kerja Lengkap
+## 1. Metodologi, Model Regresi, & Ringkasan Evaluasi
 
-> **Folder Kunci Jawaban Kelompok:** Seluruh hasil akhir perhitungan manual, tabel dataset mentah terverifikasi, metrik evaluasi, dan jawaban presentasi UAS sudah tersedia di folder [`cheatsheet/`](cheatsheet/README.md). Gunakan panduan di bawah untuk memahami **caranya dari awal**, lalu cocokkan hasilnya dengan file di `cheatsheet/`.
-
-| Peran | Fokus Utama | Mulai Dari Mana & Cheatsheet |
-| :--- | :--- | :--- |
-| **Anggota 1** | **Perhitungan Manual & Teori Semua Aspek** (Laporan Bab Metodologi & Evaluasi) | Baca bagian **1.A** di bawah $\to$ cocokkan dengan [`cheatsheet/01_cheatsheet_perhitungan_manual.md`](cheatsheet/01_cheatsheet_perhitungan_manual.md) |
-| **Anggota 2** | **Pencarian Sumber & Kurasi Dataset** (Laporan Bab Data & Verifikasi Dosen) | Baca bagian **1.B** & **Bagian 2** $\to$ cocokkan dengan [`cheatsheet/02_cheatsheet_dataset_dan_sumber.md`](cheatsheet/02_cheatsheet_dataset_dan_sumber.md) |
-| **Anggota 3 (Saya)** | **Model Training AI & Website Interaktif** (Kode Python, CLI, Web Streamlit, Demo UAS) | Baca bagian **1.C** & **Bagian 4** $\to$ cocokkan dengan [`cheatsheet/03_cheatsheet_training_dan_web.md`](cheatsheet/03_cheatsheet_training_dan_web.md) |
-
----
-
-### A. Instruksi Lengkap untuk Anggota 1 — Perhitungan Manual & Teori Semua Aspek
-
-#### Mulai dari mana?
-1. Buka [`data/bandung_land_historical.csv`](data/bandung_land_historical.csv) di Excel/Google Sheets, ambil sampel `Dago` (`2010–2025`), dan pahami [`land_forecast_pipeline.py`](land_forecast_pipeline.py).
-2. Siapkan kalkulator/Excel untuk menurunkan rumus satu per satu, lalu verifikasi hasil akhirnya menggunakan [`cheatsheet/01_cheatsheet_perhitungan_manual.md`](cheatsheet/01_cheatsheet_perhitungan_manual.md).
-
-#### Cara Menghitung Semua Aspek Secara Manual:
+### A. Tahapan Pengolahan Data & Pencegahan *Data Leakage*
 1. **Rekonstruksi Harga Tanah Historis (*Backcasting* IHPR):**
    $$P_{t,k} = P_{\text{acuan}, k} \times \frac{\text{IHPR}_t}{\text{IHPR}_{\text{tahun acuan } k}}$$
-   *Contoh:* Untuk `Dago` (acuan 2024 = `10.50` Juta/$\text{m}^2$, $\text{IHPR}_{2024} = 109.91$), pada tahun 2010 ($\text{IHPR}_{2010} = 64.58$): $10.50 \times \frac{64.58}{109.91} = \mathbf{6.17\text{ Jt/m}^2}$.
 2. **Indeks Inflasi Kumulatif ($I_t$) & Harga Riil ($P^{\text{riil}}_t$):**
    $$I_{2010} = 1.0, \qquad I_t = I_{t-1} \times \left(1 + \frac{\pi_t}{100}\right), \qquad P^{\text{riil}}_t = \frac{P^{\text{nominal}}_t}{I_t}$$
-   *Contoh:* $I_{2011} = 1.0 \times 1.0379 = 1.0379$, lalu transformasi logaritmik $\ln(P^{\text{riil}}_t)$ dipakai oleh model utama.
-3. **Empat Algoritma Regresi yang Wajib Dijelaskan:**
-   - **Regresi Linier Sederhana:** $\hat{y} = b_0 + b_1 t_{\text{relatif}}$ dengan solusi OLS:
-     $$b_1 = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sum (x_i - \bar{x})^2}, \qquad b_0 = \bar{y} - b_1 \bar{x}$$
-   - **Regresi Linier Berganda (OLS):** $\hat{\mathbf{y}} = X\hat{\mathbf{b}}, \quad \hat{\mathbf{b}} = (X^T X)^{-1} X^T \mathbf{y}$ (menggabungkan waktu, 5 faktor makro, dan *One-Hot Encoding* kecamatan).
-   - **Regresi Polinomial Derajat 2:** memperluas fitur numerik dengan suku kuadratik ($x_j^2$) dan interaksi ($x_j x_m$) + regularisasi Ridge ($\alpha = 15$). Jelaskan temuan kritis bahwa suku kuadratik negatif membuat kurva **turun tidak realistis pada tahun 2126** (`Rp 10 Juta`).
-   - **Regresi Log-Linear Makro (Model Utama):**
-     - Tahap 1: $\ln(\hat{P}^{\text{riil}}_{t,k}) = \beta_0 + \beta_k + (\gamma_0 + \gamma_k)(t - t_0)$ $\implies$ $\text{CAGR Riil}_k = (e^{\gamma_0 + \gamma_k} - 1) \times 100\%$.
-     - Tahap 2: Menambahkan deviasi faktor makro (`bi_rate_persen`, `pertumbuhan_pdrb_persen`, `pertumbuhan_penduduk_persen`, `indeks_infrastruktur`) dengan Ridge ($\alpha = 5$).
-     - Tahap 3: Mengalikan kembali dengan inflasi majemuk: $\hat{P}^{\text{nom}}_T = \hat{P}^{\text{riil}}_T \times I_{2025} \times (1 + \pi_{\text{asumsi}}/100)^{T - 2025}$.
-4. **4 Metrik Evaluasi Model (Hitung Manual pada Sampel Test `Dago 2023–2025`):**
-   $$\text{MSE} = \frac{1}{n}\sum (y_i - \hat{y}_i)^2, \quad \text{RMSE} = \sqrt{\text{MSE}}, \quad \text{MAE} = \frac{1}{n}\sum |y_i - \hat{y}_i|, \quad R^2 = 1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}$$
-5. **Proyeksi Jangka Panjang (`2026` $\to$ `2126`) & Daya Beli Riil:**
-   $$V_{\text{riil}, h} = \frac{V_{\text{nom}, h}}{(1 + \pi_{\text{asumsi}}/100)^h}, \qquad \text{CAGR} = \left(\frac{V_h}{V_0}\right)^{1/h} - 1$$
-   *(Seluruh angka hitungan manual lengkap ada di [`cheatsheet/01_cheatsheet_perhitungan_manual.md`](cheatsheet/01_cheatsheet_perhitungan_manual.md) dan [`cheatsheet/hasil_proyeksi_dago_200m2.csv`](cheatsheet/hasil_proyeksi_dago_200m2.csv).)*
+3. **Split Kronologis & Cross-Validation:**
+   - **Data Training:** `2010–2022` (`130` baris = `13` tahun × `10` kecamatan) + `5-Fold Cross-Validation`.
+   - **Unseen Future Test:** `2023–2025` (`30` baris = `3` tahun × `10` kecamatan).
+   - Seluruh `SimpleImputer`, `StandardScaler`, dan `OneHotEncoder` dibungkus dalam `sklearn.pipeline.Pipeline` dan hanya di-*fit* pada data latih.
+
+### B. Empat Variasi Model Regresi & Hasil Evaluasi
+1. **Regresi Log-Linear Makro (Model Utama — `LogLinearMacroRegressor`):** memodelkan $\ln(P^{\text{riil}}_{t,k})$ per kecamatan terhadap tren waktu (`Ridge α=1.0`) + deviasi 4 faktor makro (`Ridge α=5.0`), lalu merekonstruksi harga nominal dengan inflasi majemuk ke tahun target.
+2. **Regresi Linier Sederhana:** $\hat{y} = b_0 + b_1 \cdot (\text{tahun} - 2010)$ sebagai baseline 1 fitur waktu.
+3. **Regresi Linier Berganda (OLS):** menggabungkan `tahun_relatif`, 5 faktor makroekonomi, dan *One-Hot Encoding* `10` kecamatan.
+4. **Regresi Polinomial Derajat 2:** memperluas fitur numerik dengan suku kuadratik & interaksi (`Ridge α=15.0`).
+
+| Model Regresi | Train $R^2$ | 5-Fold CV $R^2$ | Test $R^2$ | Test MSE | Test RMSE ($\text{Jt/m}^2$) | Test MAE ($\text{Jt/m}^2$) | Status Generalisasi |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Regresi Log-Linear Makro (Utama)** | **`0.9967`** | **`0.9938`** | **`0.9181`** | **`0.6123`** | **`0.7825`** | **`0.7355`** | **Good Fit (Stabil)** |
+| Regresi Linier Sederhana | `0.1898` | `0.1124` | `-0.0961` | `8.1954` | `2.8628` | `2.4567` | Underfitting |
+| Regresi Linier Berganda (OLS) | `0.9893` | `0.9854` | `0.8722` | `0.9556` | `0.9776` | `0.9243` | Good Fit (Stabil) |
+| Regresi Polinomial (Deg 2) | `0.9438` | `0.9178` | `0.7497` | `1.8716` | `1.3680` | `1.0654` | Indikasi Overfitting |
 
 ---
 
-### B. Instruksi Lengkap untuk Anggota 2 — Pencarian Sumber & Kurasi Dataset
+## 2. Dataset & Sumber Resmi untuk Verifikasi
 
-#### Mulai dari mana?
-1. Pelajari struktur kolom wajib di [`data/template_input_manual.csv`](data/template_input_manual.csv) dan panduan lengkap di [`PANDUAN_AMBIL_DATASET.md`](PANDUAN_AMBIL_DATASET.md).
-2. Pastikan jumlah sampel akhir **minimal 100 baris** sesuai syarat PDF Tugas Besar (dataset final kita memiliki **160 baris = 16 tahun × 10 kecamatan**).
-
-#### Cara Mengambil Dataset dari Internet Langkah demi Langkah:
-1. **Data Makroekonomi Nasional (`2010–2025`):**
-   - Buka **`https://www.bps.go.id/`** $\to$ *Statistik Ekonomi & Perdagangan* $\to$ catat **Inflasi Tahunan IHK (YoY Desember)** untuk tahun `2010–2025`.
-   - Buka **`https://www.bi.go.id/`** $\to$ *Moneter* $\to$ catat posisi **BI-Rate / BI7DRR akhir Desember** untuk tahun `2010–2025`.
-2. **Data Makroekonomi Daerah Kota Bandung (`2010–2025`):**
-   - Buka **`https://bandungkota.bps.go.id/`** $\to$ menu *PDRB* $\to$ catat **Laju Pertumbuhan PDRB ADHK Kota Bandung (%)**.
-   - Pada portal yang sama $\to$ menu *Kependudukan* / publikasi *Kota Bandung Dalam Angka* $\to$ catat jumlah & **Laju Pertumbuhan Penduduk Kota Bandung (%)**.
-3. **Indeks Harga Properti Residensial (`IHPR` Bandung):**
-   - Buka **`https://www.bi.go.id/`** $\to$ cari laporan triwulanan **Survei Harga Properti Residensial (SHPR)** $\to$ catat indeks komposit & pertumbuhan YoY Kota Bandung (`2018=100`).
-4. **Harga Tanah per Kecamatan Bandung:**
-   - Ambil rata-rata (mean) harga tanah Bandung per kecamatan dari artikel riset pasar **Brighton Real Estate (`https://www.brighton.co.id/`)** (tersedia langsung untuk `Sumur Bandung`, `Astana Anyar`, `Regol`, `Cibiru`).
-   - Ambil median/titik tengah listing tanah kosong per kecamatan di **Rumah123 (`https://www.rumah123.com/`)** & **99.co (`https://www.99.co/id/`)** untuk `Dago`, `Lengkong`, `Setiabudi`, `Buah Batu`, `Antapani`, `Arcamanik`, lalu cek kesesuaiannya terhadap peta **Zona Nilai Tanah (ZNT) BHUMI ATR/BPN (`https://bhumi.atrbpn.go.id/`)**.
-5. **Gabungkan ke CSV & Audit:**
-   - Pastikan pemisah desimal memakai titik (`.`), tidak ada missing value, dan simpan ke CSV UTF-8.
-   - *(Seluruh tabel angka bersih dan daftar tautan verifikasi sudah dirangkum siap pakai di [`cheatsheet/02_cheatsheet_dataset_dan_sumber.md`](cheatsheet/02_cheatsheet_dataset_dan_sumber.md).)*
-
----
-
-### C. Instruksi Lengkap untuk Anggota 3 (Saya) — Model Training & Website Interaktif
-
-#### Mulai dari mana?
-1. Pahami alur kode di [`land_forecast_pipeline.py`](land_forecast_pipeline.py) (pembersihan data, split kronologis anti-*data leakage*, 4 model Regresi, 5-Fold CV, dan proyeksi jangka panjang).
-2. Pahami antarmuka CLI di [`run_forecast.py`](run_forecast.py) dan antarmuka website interaktif di [`app.py`](app.py).
-3. Siapkan materi demo live dan jawaban pertanyaan UAS menggunakan [`cheatsheet/03_cheatsheet_training_dan_web.md`](cheatsheet/03_cheatsheet_training_dan_web.md).
-
-#### Alur Implementasi & Pengujian yang Dikerjakan:
-1. **Instalasi Environment:** `pip install -r requirements.txt`.
-2. **Training & Validasi via CLI (`run_forecast.py`):**
-   - Menjalankan training 4 model Regresi dengan pembagian kronologis (`2010–2022` Train = 130 baris, `2023–2025` Unseen Test = 30 baris) + `5-Fold Cross-Validation`.
-   - Menghasilkan grafik `outputs/proyeksi_dago_2026.png` dan `outputs/evaluasi_validasi_model.png` untuk lampiran laporan.
-3. **Menjalankan Website Interaktif (`app.py`):**
-   - Menjalankan `streamlit run app.py` yang memiliki 3 tab interaktif:
-     - **Tab 1:** Simulasi beli sekarang vs 5–200 tahun ke depan, slider inflasi & makro, input harga penjual manual, grafik logaritmik, dan tombol download CSV.
-     - **Tab 2:** Tabel evaluasi 4 model Regresi, *Actual vs Predicted*, *Residual Plot*, CAGR per kecamatan, dan bobot faktor makro.
-     - **Tab 3:** Eksplorasi dataset (upload CSV baru lewat sidebar), grafik tren historis 10 kecamatan, dan rumus LaTeX.
-4. **Verifikasi Otomatis:** Menjalankan `python -m unittest discover -s tests -v` sebelum push ke GitHub dan sebelum presentasi UAS.
-
----
-
-## 2. Dataset yang Diambil & Sumber Resmi untuk Verifikasi Dosen
-
-Seluruh data pada [`data/bandung_land_historical.csv`](data/bandung_land_historical.csv) (**160 baris**) dikumpulkan dari publikasi resmi pemerintah/bank sentral dan portal analisis properti Indonesia, sehingga **dapat diverifikasi langsung oleh dosen**.
+Seluruh data pada [`Tabel_Bab_Data_BumiPrice_Bandung.xlsx`](Tabel_Bab_Data_BumiPrice_Bandung.xlsx) (sheet `Dataset_160_Baris`) dan [`data/bandung_land_historical.csv`](data/bandung_land_historical.csv) (**160 baris = 16 tahun `2010–2025` × 10 kecamatan**, `0` missing value) berasal dari publikasi resmi pemerintah, bank sentral, dan riset pasar properti Indonesia. Parameter makro pada simulasi web dan CLI dikalibrasi otomatis dari dataset historis ini (`inflasi majemuk 2010–2025 = 3.77%/thn`; data aktual terakhir `2025`: BI-Rate `4.75%`, PDRB `5.29%`, pertumbuhan penduduk `1.04%`).
 
 ### A. Tabel Nilai Makroekonomi & IHPR Bandung (`2010–2025`)
 
@@ -137,27 +77,26 @@ Seluruh data pada [`data/bandung_land_historical.csv`](data/bandung_land_histori
 
 ```text
 tubesaihargatanahbandung/
-├── cheatsheet/
-│   ├── README.md                              # Peta folder cheatsheet tim (3 orang)
-│   ├── 01_cheatsheet_perhitungan_manual.md    # Kunci hitung manual & rumus lengkap (Anggota 1)
-│   ├── 02_cheatsheet_dataset_dan_sumber.md    # Kunci sumber dataset & verifikasi (Anggota 2)
-│   ├── 03_cheatsheet_training_dan_web.md      # Kunci arsitektur kode, web, & Q&A UAS (Anggota 3)
-│   ├── ringkasan_evaluasi_4_model.csv         # Tabel metrik akhir 4 model Regresi
-│   └── hasil_proyeksi_dago_200m2.csv          # Tabel simulasi beli 2026 vs +5..+100 tahun
 ├── data/
 │   ├── bandung_land_historical.csv            # Dataset terverifikasi (160 baris, 2010–2025)
-│   └── template_input_manual.csv              # Template CSV untuk survei manual baru
+│   └── template_input_manual.csv              # Template kolom CSV untuk unggah dataset kustom
+├── datafix/                                   # Direktori berkas dataset final terkurasi
+├── hitunganmanual/                            # Direktori berkas dokumentasi perhitungan manual
 ├── outputs/
 │   ├── proyeksi_dago_2026.png                 # Grafik proyeksi jangka panjang & 4 model
 │   └── evaluasi_validasi_model.png            # Grafik R², Actual vs Predicted, & Residual Plot
 ├── tests/
 │   └── test_forecast_pipeline.py              # Unit test otomatis pipeline, CLI, & Streamlit
-├── app.py                                     # Website interaktif Streamlit (3 tab)
+├── .streamlit/
+│   └── config.toml                            # Konfigurasi tema Light Mode aplikasi Streamlit
+├── Analisis_Regresi_BumiPrice_Bandung.pptx    # Slide presentasi hasil analisis & proyeksi
+├── Tabel_Bab_Data_BumiPrice_Bandung.xlsx      # Workbook Excel sumber data utama (160 baris)
+├── app.py                                     # Website interaktif Streamlit (4 tab)
+├── generate_ppt.py                            # Script generator slide presentasi tersinkronisasi
 ├── land_forecast_pipeline.py                  # Core ML pipeline (4 model Regresi murni)
 ├── run_forecast.py                            # Script Python CLI & mode interaktif terminal
-├── PANDUAN_AMBIL_DATASET.md                   # Panduan pengumpulan data manual dari internet
 ├── requirements.txt                           # Dependensi Python
-└── README.md                                  # Dokumentasi utama & pembagian tugas tim
+└── README.md                                  # Dokumentasi proyek
 ```
 
 ---
@@ -173,6 +112,7 @@ pip install -r requirements.txt
 ```bash
 streamlit run app.py
 ```
+Aplikasi menyediakan 4 tab utama: **Simulasi Beli vs Masa Depan**, **Validasi & Evaluasi Model Regresi**, **Eksplorasi Dataset & Rumus Teori**, dan **Kamus Istilah**.
 
 ### 3. Menjalankan Script Python (CLI / Terminal)
 Mode interaktif:
@@ -182,7 +122,7 @@ python run_forecast.py
 
 Mode CLI langsung dengan ekspor grafik untuk laporan:
 ```bash
-python run_forecast.py --kecamatan Dago --luas 200 --tahun-beli 2026 --horizon 5 10 25 50 100 --inflasi 3.5 --plot --non-interactive
+python run_forecast.py --kecamatan Dago --luas 200 --tahun-beli 2026 --horizon 5 10 25 50 100 --plot --non-interactive
 ```
 
 ### 4. Menjalankan Pengujian Otomatis
