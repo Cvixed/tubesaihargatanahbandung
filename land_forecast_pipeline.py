@@ -1,12 +1,4 @@
-"""Pipeline Machine Learning / AI (Regresi) untuk Pengenalan Pola & Proyeksi Harga Tanah Jangka Panjang.
-
-Sesuai topik Tugas Besar Kecerdasan Buatan: Pengenalan Pola berbasis Pembelajaran Mesin (Regresi).
-Menggunakan 4 variasi teknik Regresi murni agar mudah dijelaskan, divalidasi, dan dievaluasi:
-1. Log-Linear Makro (Model Utama) : Regresi Eksponensial pada ln(harga_riil) + efek makro + inflasi majemuk
-2. Regresi Linier Sederhana       : 1 fitur waktu (tahun_relatif) sebagai baseline garis lurus
-3. Regresi Linier Berganda (OLS)  : Seluruh fitur (waktu + kecamatan + inflasi & makroekonomi)
-4. Regresi Polinomial (Degree 2)  : Fitur kuadratik & interaksi untuk menangkap kurva non-linier
-"""
+"""Pipeline regresi untuk pemodelan pola historis dan proyeksi harga tanah jangka panjang."""
 
 from __future__ import annotations
 
@@ -27,12 +19,11 @@ from sklearn.preprocessing import OneHotEncoder, PolynomialFeatures, StandardSca
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-DEFAULT_EXCEL_PATH = PROJECT_ROOT / "Datafix" / "Tabel_Bab_Data_BumiPrice_Bandung.xlsx"
-if not DEFAULT_EXCEL_PATH.exists():
-    _lower_excel = PROJECT_ROOT / "datafix" / "Tabel_Bab_Data_BumiPrice_Bandung.xlsx"
-    if _lower_excel.exists():
-        DEFAULT_EXCEL_PATH = _lower_excel
-DEFAULT_CSV_PATH = PROJECT_ROOT / "data" / "bandung_land_historical.csv"
+_EXCEL_CANDIDATES = [
+    PROJECT_ROOT / "Datafix" / "Tabel_Bab_Data_BumiPrice_Bandung.xlsx",
+    PROJECT_ROOT / "datafix" / "Tabel_Bab_Data_BumiPrice_Bandung.xlsx",
+]
+DEFAULT_EXCEL_PATH = next((p for p in _EXCEL_CANDIDATES if p.exists()), _EXCEL_CANDIDATES[0])
 DEFAULT_DATASET_PATH = DEFAULT_EXCEL_PATH
 MIN_TUBES_SAMPLES = 100
 
@@ -67,12 +58,7 @@ PRIMARY_MODEL_NAME = MODEL_LOG_LINEAR
 
 
 class LogLinearMacroRegressor(BaseEstimator, RegressorMixin):
-    """Regresi Log-Linear dua-tahap untuk pola pertumbuhan majemuk harga tanah riil + faktor makro.
-
-    Tahap 1: Mempelajari tren eksponensial (log-linear) per kecamatan terhadap waktu.
-    Tahap 2: Mempelajari pengaruh deviasi faktor makroekonomi (BI-Rate, PDRB, penduduk,
-             dan infrastruktur) terhadap residual log-harga riil dengan regresi terregularisasi.
-    """
+    """Regresi Log-Linear dua tahap: tren waktu per kecamatan lalu koreksi deviasi makro."""
 
     def __init__(self, alpha_trend: float = 1.0, alpha_macro: float = 5.0) -> None:
         self.alpha_trend = alpha_trend
@@ -271,7 +257,7 @@ def _read_dataset_source(source: Path | str | pd.DataFrame | Any) -> pd.DataFram
             return _read_excel_smart(path)
         return pd.read_csv(path, sep=None, engine="python", encoding="utf-8-sig")
 
-    # File-like object (mis. UploadedFile dari Streamlit)
+    # File-like object dari upload pengguna
     name = str(getattr(source, "name", "")).lower()
     if name.endswith((".xlsx", ".xls", ".xlsm")):
         return _read_excel_smart(source)
@@ -456,9 +442,7 @@ def train_and_evaluate_models(
     }
     macro_historical_mean["inflasi_persen"] = round(float(hist_inflasi_geom), 2)
 
-    # Parameter terkalibrasi otomatis dari dataset:
-    # - Inflasi memakai rata-rata majemuk historis penuh (2010-2025) untuk proyeksi jangka panjang
-    # - Variabel makro lain memakai nilai aktual tahun terakhir (2025)
+    # Gunakan rata-rata majemuk inflasi historis penuh dan nilai aktual tahun terakhir untuk variabel makro lain.
     macro_defaults = dict(macro_latest)
     macro_defaults["inflasi_persen"] = macro_historical_mean["inflasi_persen"]
 
@@ -473,11 +457,9 @@ def train_and_evaluate_models(
     y_train_nom = train_df["harga_per_m2_juta"].to_numpy()
     y_test_nom = test_df["harga_per_m2_juta"].to_numpy()
 
-    # 1. Model Utama: Regresi Log-Linear Makro (2-Stage Tren Eksponensial + Efek Makro)
     log_linear_model = LogLinearMacroRegressor(alpha_trend=1.0, alpha_macro=5.0)
     log_linear_model.fit(train_df, train_df["log_harga_riil"].to_numpy())
 
-    # 2. Regresi Linier Sederhana (1 fitur waktu: tahun_relatif)
     simple_linear_model = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="median")),
@@ -486,7 +468,6 @@ def train_and_evaluate_models(
     )
     simple_linear_model.fit(train_df[["tahun_relatif"]], y_train_nom)
 
-    # 3. Regresi Linier Berganda (OLS: waktu + kecamatan + makroekonomi)
     std_num_cols = ["tahun_relatif"] + MACRO_COLUMNS
     multiple_linear_model = Pipeline(
         steps=[
@@ -496,7 +477,6 @@ def train_and_evaluate_models(
     )
     multiple_linear_model.fit(train_df[["kecamatan"] + std_num_cols], y_train_nom)
 
-    # 4. Regresi Polinomial (Degree 2)
     poly_prep = ColumnTransformer(
         transformers=[
             (
@@ -711,7 +691,6 @@ def project_land_horizon(
     )
     calibration_ratio = anchor_buy_price_m2 / max(model_buy_price_m2, 1e-9)
 
-    inflasi_rate = float(macro_scenario["inflasi_persen"]) / 100.0
     table_rows: List[Dict[str, Any]] = []
     model_comp_rows: List[Dict[str, Any]] = []
 

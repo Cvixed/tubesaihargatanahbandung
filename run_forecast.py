@@ -1,13 +1,4 @@
-"""Script Python CLI & Interaktif untuk Pengenalan Pola dan Proyeksi Harga Tanah Jangka Panjang.
-
-Sesuai Tugas Besar Kecerdasan Buatan (Topik: Pengenalan Pola berbasis Pembelajaran Mesin — Regresi).
-
-Jalankan tanpa argumen untuk mode interaktif:
-    python run_forecast.py
-
-Atau jalankan langsung dengan parameter CLI:
-    python run_forecast.py --kecamatan Dago --luas 200 --tahun-beli 2026 --horizon 5 10 25 50 100 --inflasi 3.5 --plot --non-interactive
-"""
+"""Script CLI dan mode interaktif untuk analisis pola serta proyeksi harga tanah Bandung."""
 
 from __future__ import annotations
 
@@ -57,26 +48,18 @@ def _prompt_text(label: str, default: str) -> str:
     return raw if raw else default
 
 
-def _prompt_float(label: str, default: float) -> float:
-    while True:
-        raw = input(f"{label} [default: {default}]: ").strip().replace(",", ".")
-        if not raw:
-            return float(default)
-        try:
-            return float(raw)
-        except ValueError:
-            print("  Input harus berupa angka. Silakan coba lagi.")
-
-
-def _prompt_int(label: str, default: int) -> int:
+def _prompt_number(label: str, default: float | int, cast):
     while True:
         raw = input(f"{label} [default: {default}]: ").strip()
+        if cast is float:
+            raw = raw.replace(",", ".")
         if not raw:
-            return int(default)
+            return cast(default)
         try:
-            return int(raw)
+            return cast(raw)
         except ValueError:
-            print("  Input harus berupa bilangan bulat. Silakan coba lagi.")
+            msg = "bilangan bulat" if cast is int else "angka"
+            print(f"  Input harus berupa {msg}. Silakan coba lagi.")
 
 
 def _parse_horizons_str(raw: str) -> List[int]:
@@ -191,7 +174,6 @@ def save_validation_plot(bundle: LandForecastBundle, output_path: Path) -> Path:
 
     fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.8))
 
-    # Panel 1: Perbandingan R² (Train vs CV vs Unseen Test)
     ax1 = axes[0]
     short_names = ["Log-Linear\n(Utama)", "Linier\nSederhana", "Linier\nBerganda", "Polinomial\n(Deg 2)"]
     x = np.arange(len(MODEL_ORDER))
@@ -209,7 +191,6 @@ def save_validation_plot(bundle: LandForecastBundle, output_path: Path) -> Path:
     ax1.grid(axis="y", linestyle=":", alpha=0.5)
     ax1.legend(fontsize=7.5, loc="upper right", ncol=2)
 
-    # Panel 2: Actual vs Predicted (Unseen Test Years)
     ax2 = axes[1]
     min_v = float(min(y_true.min(), y_pred_primary.min())) * 0.9
     max_v = float(max(y_true.max(), y_pred_primary.max())) * 1.05
@@ -221,7 +202,6 @@ def save_validation_plot(bundle: LandForecastBundle, output_path: Path) -> Path:
     ax2.grid(True, linestyle=":", alpha=0.5)
     ax2.legend(fontsize=8.5)
 
-    # Panel 3: Residual Plot (Unseen Test Years)
     ax3 = axes[2]
     ax3.scatter(y_pred_primary, residuals, color="#2E8B57", alpha=0.85, edgecolor="white", s=55)
     ax3.axhline(0.0, color="#D9534F", linestyle="--", linewidth=1.6)
@@ -355,6 +335,14 @@ def print_report(bundle: LandForecastBundle, projection: Dict[str, object]) -> N
     )
 
 
+def _export_plots(bundle: LandForecastBundle, projection: Dict[str, object], kec: str, buy_year: int) -> None:
+    slug = kec.lower().replace(" ", "_")
+    saved_proj = save_projection_plot(bundle, projection, DEFAULT_OUTPUT_DIR / f"proyeksi_{slug}_{buy_year}.png")
+    saved_val = save_validation_plot(bundle, DEFAULT_OUTPUT_DIR / "evaluasi_validasi_model.png")
+    print(f"[GRAFIK] Proyeksi disimpan ke: {saved_proj}")
+    print(f"[GRAFIK] Validasi & evaluasi model disimpan ke: {saved_val}")
+
+
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Prediksi pola harga tanah jangka panjang (beberapa tahun hingga ratusan tahun) berbasis AI (Regresi)."
@@ -435,13 +423,7 @@ def main() -> None:
             print(f"[CSV] Tabel proyeksi disimpan ke: {csv_out}")
 
         if args.plot:
-            slug = kec.lower().replace(" ", "_")
-            plot_path = DEFAULT_OUTPUT_DIR / f"proyeksi_{slug}_{args.tahun_beli}.png"
-            val_path = DEFAULT_OUTPUT_DIR / "evaluasi_validasi_model.png"
-            saved_proj = save_projection_plot(bundle, projection, plot_path)
-            saved_val = save_validation_plot(bundle, val_path)
-            print(f"[GRAFIK] Proyeksi disimpan ke: {saved_proj}")
-            print(f"[GRAFIK] Validasi & evaluasi model disimpan ke: {saved_val}")
+            _export_plots(bundle, projection, kec, args.tahun_beli)
         return
 
     print("=== SIMULASI PROYEKSI HARGA TANAH JANGKA PANJANG (AI REGRESI) ===")
@@ -469,8 +451,8 @@ def main() -> None:
             break
         print("  Pilihan tidak ditemukan, masukkan nomor urut atau nama persis.")
 
-    luas = _prompt_float("Luas tanah yang ingin dibeli (m²)", 100.0)
-    buy_year = _prompt_int("Tahun pembelian", 2026)
+    luas = _prompt_number("Luas tanah yang ingin dibeli (m²)", 100.0, float)
+    buy_year = _prompt_number("Tahun pembelian", 2026, int)
 
     preview_proj = project_land_horizon(bundle, kec, luas, buy_year, horizons=[0])
     fair_m2 = preview_proj["model_fair_price_m2_juta"]
@@ -480,18 +462,16 @@ def main() -> None:
     ).strip().replace(",", ".")
     custom_buy_m2: Optional[float] = float(custom_price_raw) if custom_price_raw else None
 
-    horizons_str = _prompt_text("Horizon proyeksi dalam tahun (pisahkan koma)", "5,10,25,50,100")
-    horizons = _parse_horizons_str(horizons_str)
+    horizons = _parse_horizons_str(_prompt_text("Horizon proyeksi dalam tahun (pisahkan koma)", "5,10,25,50,100"))
 
     kec_macro = bundle.kecamatan_macro_defaults[kec]
-    ubah_makro = _prompt_text("Override parameter makro secara manual (skenario kustom)? (y/n)", "n").lower()
     macro_overrides = {}
-    if ubah_makro.startswith("y"):
-        macro_overrides["inflasi_persen"] = _prompt_float("  Inflasi rata-rata (%/thn)", kec_macro["inflasi_persen"])
-        macro_overrides["bi_rate_persen"] = _prompt_float("  BI-Rate (%)", kec_macro["bi_rate_persen"])
-        macro_overrides["pertumbuhan_pdrb_persen"] = _prompt_float("  Pertumbuhan PDRB (%/thn)", kec_macro["pertumbuhan_pdrb_persen"])
-        macro_overrides["pertumbuhan_penduduk_persen"] = _prompt_float("  Pertumbuhan penduduk (%/thn)", kec_macro["pertumbuhan_penduduk_persen"])
-        macro_overrides["indeks_infrastruktur"] = _prompt_float("  Skor indeks infrastruktur (1-10)", kec_macro["indeks_infrastruktur"])
+    if _prompt_text("Override parameter makro secara manual (skenario kustom)? (y/n)", "n").lower().startswith("y"):
+        macro_overrides["inflasi_persen"] = _prompt_number("  Inflasi rata-rata (%/thn)", kec_macro["inflasi_persen"], float)
+        macro_overrides["bi_rate_persen"] = _prompt_number("  BI-Rate (%)", kec_macro["bi_rate_persen"], float)
+        macro_overrides["pertumbuhan_pdrb_persen"] = _prompt_number("  Pertumbuhan PDRB (%/thn)", kec_macro["pertumbuhan_pdrb_persen"], float)
+        macro_overrides["pertumbuhan_penduduk_persen"] = _prompt_number("  Pertumbuhan penduduk (%/thn)", kec_macro["pertumbuhan_penduduk_persen"], float)
+        macro_overrides["indeks_infrastruktur"] = _prompt_number("  Skor indeks infrastruktur (1-10)", kec_macro["indeks_infrastruktur"], float)
 
     projection = project_land_horizon(
         bundle=bundle,
@@ -504,15 +484,8 @@ def main() -> None:
     )
     print_report(bundle, projection)
 
-    simpan_plot = _prompt_text("Simpan grafik proyeksi & validasi ke PNG? (y/n)", "y").lower()
-    if simpan_plot.startswith("y"):
-        slug = kec.lower().replace(" ", "_")
-        plot_path = DEFAULT_OUTPUT_DIR / f"proyeksi_{slug}_{buy_year}.png"
-        val_path = DEFAULT_OUTPUT_DIR / "evaluasi_validasi_model.png"
-        saved_proj = save_projection_plot(bundle, projection, plot_path)
-        saved_val = save_validation_plot(bundle, val_path)
-        print(f"[GRAFIK] Proyeksi disimpan ke: {saved_proj}")
-        print(f"[GRAFIK] Validasi & evaluasi model disimpan ke: {saved_val}")
+    if _prompt_text("Simpan grafik proyeksi & validasi ke PNG? (y/n)", "y").lower().startswith("y"):
+        _export_plots(bundle, projection, kec, buy_year)
 
 
 if __name__ == "__main__":

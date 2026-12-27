@@ -1,4 +1,4 @@
-"""Unit test untuk pipeline Regresi AI proyeksi harga tanah jangka panjang dan script CLI."""
+"""Unit test untuk pipeline regresi, CLI, dan aplikasi Streamlit."""
 
 from __future__ import annotations
 
@@ -46,7 +46,6 @@ class TestLandForecastPipeline(unittest.TestCase):
         self.assertEqual(list(self.bundle.models.keys()), MODEL_ORDER)
         self.assertEqual(PRIMARY_MODEL_NAME, MODEL_LOG_LINEAR)
 
-        # Pastikan seluruh 4 model adalah algoritma Regresi (bukan tree/forest/KNN)
         for name, est in self.bundle.models.items():
             cls_text = repr(est).lower()
             self.assertNotIn("randomforest", cls_text, f"Non-regression model found in {name}")
@@ -127,7 +126,6 @@ class TestLandForecastPipeline(unittest.TestCase):
             float(row_100_low["Total Nilai Nominal (Jt Rp)"]) * 5.0,
         )
 
-        # Log-Linear tumbuh majemuk melebihi Regresi Linier Sederhana pada horizon 100 tahun
         comp_df = proj_low_inf["model_comparison_df"]
         self.assertGreater(
             float(comp_df.iloc[-1][MODEL_LOG_LINEAR]),

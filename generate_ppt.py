@@ -1,9 +1,4 @@
-"""Generator presentasi Analisis_Regresi_BumiPrice_Bandung.pptx yang 100% tersinkronisasi
-dengan dataset 160 baris (2010–2025) dan pipeline Regresi pada `land_forecast_pipeline.py`.
-
-Menghasilkan `Analisis_Regresi_BumiPrice_Bandung.pptx` dengan grafik resolusi tinggi
-serta angka metrik, persamaan, dan proyeksi 100 tahun yang persis sama dengan website `app.py`.
-"""
+"""Generator presentasi Analisis_Regresi_BumiPrice_Bandung.pptx."""
 
 from __future__ import annotations
 
@@ -36,25 +31,25 @@ from land_forecast_pipeline import (
 from run_forecast import format_rupiah_juta
 
 
-# Palet Editorial Light Mode (selaras dengan website BumiPrice)
-C_FOREST = RGBColor(0x0F, 0x51, 0x32)     # #0F5132 Deep Forest Green
-C_NAVY = RGBColor(0x0F, 0x17, 0x2A)       # #0F172A Slate Navy
-C_MUTED = RGBColor(0x64, 0x74, 0x8B)      # #64748B Muted Slate
-C_BLUE = RGBColor(0x02, 0x84, 0xC7)       # #0284C7 Muted Blue
-C_AMBER = RGBColor(0xD9, 0x77, 0x06)      # #D97706 Amber
-C_RED = RGBColor(0xDC, 0x26, 0x26)        # #DC2626 Alert Red
-C_CANVAS = RGBColor(0xF8, 0xFA, 0xFC)     # #F8FAFC Light Canvas
-C_WHITE = RGBColor(0xFF, 0xFF, 0xFF)      # #FFFFFF Card Surface
-C_BORDER = RGBColor(0xE2, 0xE8, 0xF0)     # #E2E8F0 Border
-C_SOFT_GREEN = RGBColor(0xEC, 0xFD, 0xF5) # #ECFDF5 Soft Mint
-C_SOFT_BLUE = RGBColor(0xF0, 0xF9, 0xFF)  # #F0F9FF Soft Blue
-C_SOFT_SLATE = RGBColor(0xF1, 0xF5, 0xF9) # #F1F5F9 Soft Slate
+C_FOREST = RGBColor(0x0F, 0x51, 0x32)
+C_NAVY = RGBColor(0x0F, 0x17, 0x2A)
+C_MUTED = RGBColor(0x64, 0x74, 0x8B)
+C_BLUE = RGBColor(0x02, 0x84, 0xC7)
+C_AMBER = RGBColor(0xD9, 0x77, 0x06)
+C_RED = RGBColor(0xDC, 0x26, 0x26)
+C_CANVAS = RGBColor(0xF8, 0xFA, 0xFC)
+C_WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+C_BORDER = RGBColor(0xE2, 0xE8, 0xF0)
+C_SOFT_GREEN = RGBColor(0xEC, 0xFD, 0xF5)
+C_SOFT_BLUE = RGBColor(0xF0, 0xF9, 0xFF)
+C_SOFT_SLATE = RGBColor(0xF1, 0xF5, 0xF9)
 
 FONT_NAME = "Calibri"
+_ID_NUM_TRANS = str.maketrans({",": ".", ".": ","})
 
 
 def _fmt_id(val: float, dec: int = 4) -> str:
-    return f"{val:,.{dec}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return f"{val:,.{dec}f}".translate(_ID_NUM_TRANS)
 
 
 def _set_slide_bg(slide, color: RGBColor) -> None:
@@ -65,7 +60,6 @@ def _set_slide_bg(slide, color: RGBColor) -> None:
 
 
 def _add_header(slide, title: str, subtitle: str, page_num: int) -> None:
-    # Aksen garis tipis di atas
     bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.6), Inches(0.42), Inches(0.55), Inches(0.06))
     bar.fill.solid()
     bar.fill.fore_color.rgb = C_FOREST
@@ -90,7 +84,6 @@ def _add_header(slide, title: str, subtitle: str, page_num: int) -> None:
     p2.font.color.rgb = C_MUTED
     p2.space_before = Pt(3)
 
-    # Nomor halaman kanan bawah
     pg = slide.shapes.add_textbox(Inches(12.1), Inches(7.05), Inches(0.7), Inches(0.3))
     ptf = pg.text_frame
     pp = ptf.paragraphs[0]
@@ -271,6 +264,13 @@ def _add_bullets(
         r2.font.color.rgb = RGBColor(0x33, 0x41, 0x55)
 
 
+def _style_chart_ax(ax, grid_axis: str | None = "both") -> None:
+    if grid_axis:
+        ax.grid(axis=grid_axis, linestyle=":", color="#E2E8F0")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+
 def _generate_charts(chart_dir: Path, bundle, proj) -> Dict[str, Path]:
     plt.rcParams["font.sans-serif"] = ["DejaVu Sans"]
     plt.rcParams["axes.edgecolor"] = "#CBD5E1"
@@ -284,7 +284,6 @@ def _generate_charts(chart_dir: Path, bundle, proj) -> Dict[str, Path]:
     te_min = int(bundle.test_df["tahun"].min())
     te_max = int(bundle.test_df["tahun"].max())
 
-    # 1. Horizontal bar harga 10 kecamatan tahun terakhir (dengan nama kecamatan lengkap!)
     df_last = df[df["tahun"] == last_yr].sort_values("harga_per_m2_juta", ascending=True)
     fig, ax = plt.subplots(figsize=(7.2, 4.3), dpi=180)
     bars = ax.barh(df_last["kecamatan"], df_last["harga_per_m2_juta"], color="#0F5132", height=0.62)
@@ -293,16 +292,13 @@ def _generate_charts(chart_dir: Path, bundle, proj) -> Dict[str, Path]:
     ax.set_xlim(0, 14.5)
     ax.set_title(f"Harga Tanah per Kecamatan Tahun {last_yr} (Juta Rp/m²)", fontsize=11, fontweight="bold", color="#0F172A", loc="left", pad=10)
     ax.set_xlabel("Juta Rp / m²", fontsize=9.5, color="#475569")
-    ax.grid(axis="x", linestyle=":", color="#E2E8F0")
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _style_chart_ax(ax, "x")
     plt.tight_layout()
     p1 = chart_dir / "chart_kecamatan_last.png"
     fig.savefig(p1, transparent=True)
     plt.close(fig)
     paths["kecamatan_last"] = p1
 
-    # 2. Bobot kontribusi faktor makro & CAGR riil
     fig, ax = plt.subplots(figsize=(6.4, 3.8), dpi=180)
     cagr_items = sorted(bundle.kecamatan_real_cagr.items(), key=lambda x: x[1], reverse=False)
     names = [k for k, _ in cagr_items]
@@ -317,16 +313,13 @@ def _generate_charts(chart_dir: Path, bundle, proj) -> Dict[str, Path]:
     ax.set_xlim(-0.08, 0.34)
     ax.set_title("CAGR Riil Historis per Kecamatan (Di Atas Inflasi)", fontsize=10.5, fontweight="bold", color="#0F172A", loc="left", pad=8)
     ax.set_xlabel("% / tahun", fontsize=9, color="#475569")
-    ax.grid(axis="x", linestyle=":", color="#E2E8F0")
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _style_chart_ax(ax, "x")
     plt.tight_layout()
     p2 = chart_dir / "chart_cagr_riil.png"
     fig.savefig(p2, transparent=True)
     plt.close(fig)
     paths["cagr_riil"] = p2
 
-    # 3. Regresi Linier Sederhana (seluruh observasi vs garis lurus)
     fig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=180)
     ax.scatter(df["tahun"], df["harga_per_m2_juta"], color="#0284C7", alpha=0.45, s=26, label=f"Observasi 10 Kecamatan (n={n_total})")
     yrs = np.arange(base_yr, last_yr + 1)
@@ -336,9 +329,7 @@ def _generate_charts(chart_dir: Path, bundle, proj) -> Dict[str, Path]:
     ax.set_title("Regresi Linier Sederhana (1 Fitur Waktu)", fontsize=10.5, fontweight="bold", color="#0F172A", loc="left", pad=8)
     ax.set_xlabel("Tahun", fontsize=9, color="#475569")
     ax.set_ylabel("Juta Rp / m²", fontsize=9, color="#475569")
-    ax.grid(axis="y", linestyle=":", color="#E2E8F0")
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _style_chart_ax(ax, "y")
     ax.legend(fontsize=8.5, frameon=False, loc="upper left")
     plt.tight_layout()
     p3 = chart_dir / "chart_simple_linear.png"
@@ -346,7 +337,6 @@ def _generate_charts(chart_dir: Path, bundle, proj) -> Dict[str, Path]:
     plt.close(fig)
     paths["simple_linear"] = p3
 
-    # 4. Actual vs Predicted & Residual Plot (Log-Linear Utama pada Unseen Test 2024-2026)
     y_true = bundle.test_df["harga_per_m2_juta"].to_numpy()
     y_pred = bundle.results[MODEL_LOG_LINEAR]["y_test_pred"]
     res = y_true - y_pred
@@ -358,9 +348,7 @@ def _generate_charts(chart_dir: Path, bundle, proj) -> Dict[str, Path]:
     axes[0].set_title("Actual vs Predicted (Unseen Test)", fontsize=9.8, fontweight="bold", color="#0F172A")
     axes[0].set_xlabel("Aktual (Jt/m²)", fontsize=8.5)
     axes[0].set_ylabel("Prediksi (Jt/m²)", fontsize=8.5)
-    axes[0].grid(linestyle=":", color="#E2E8F0")
-    axes[0].spines["top"].set_visible(False)
-    axes[0].spines["right"].set_visible(False)
+    _style_chart_ax(axes[0], "both")
     axes[0].legend(fontsize=8, frameon=False)
 
     axes[1].scatter(y_pred, res, color="#0F5132", s=34, alpha=0.85, edgecolor="white")
@@ -368,16 +356,13 @@ def _generate_charts(chart_dir: Path, bundle, proj) -> Dict[str, Path]:
     axes[1].set_title("Residual Plot (Unseen Test)", fontsize=9.8, fontweight="bold", color="#0F172A")
     axes[1].set_xlabel("Prediksi (Jt/m²)", fontsize=8.5)
     axes[1].set_ylabel("Galat (Aktual − Prediksi)", fontsize=8.5)
-    axes[1].grid(linestyle=":", color="#E2E8F0")
-    axes[1].spines["top"].set_visible(False)
-    axes[1].spines["right"].set_visible(False)
+    _style_chart_ax(axes[1], "both")
     plt.tight_layout()
     p4 = chart_dir / "chart_avp_residual.png"
     fig.savefig(p4, transparent=True)
     plt.close(fig)
     paths["avp_residual"] = p4
 
-    # 5. Horizontal Bar Test RMSE 4 Model (dengan nama lengkap!)
     comp = bundle.comparison_df.copy()
     short_map = {
         MODEL_LOG_LINEAR: "Log-Linear Makro\n(Model Utama)",
@@ -396,16 +381,13 @@ def _generate_charts(chart_dir: Path, bundle, proj) -> Dict[str, Path]:
     ax.set_xlim(0, 3.55)
     ax.set_title(f"Test RMSE pada Unseen Data {te_min}–{te_max}", fontsize=10, fontweight="bold", color="#0F172A", loc="left", pad=8)
     ax.set_xlabel("RMSE (Juta Rp / m² · lebih kecil lebih baik)", fontsize=8.5, color="#475569")
-    ax.grid(axis="x", linestyle=":", color="#E2E8F0")
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _style_chart_ax(ax, "x")
     plt.tight_layout()
     p5 = chart_dir / "chart_rmse_models.png"
     fig.savefig(p5, transparent=True)
     plt.close(fig)
     paths["rmse_models"] = p5
 
-    # 6. Ekstrapolasi 100 Tahun: Perbandingan 4 Model (menunjukkan Polinomial d=2 anjlok di 2126)
     mc = proj["model_comparison_df"]
     fig, ax = plt.subplots(figsize=(6.2, 4.1), dpi=180)
     styles = {
@@ -422,8 +404,7 @@ def _generate_charts(chart_dir: Path, bundle, proj) -> Dict[str, Path]:
     ax.set_xlabel("Tahun", fontsize=8.5, color="#475569")
     ax.set_ylabel("Total Nilai (Juta Rp · Skala Log)", fontsize=8.5, color="#475569")
     ax.grid(True, which="major", axis="y", linestyle=":", color="#E2E8F0")
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _style_chart_ax(ax, None)
     ax.legend(fontsize=7.6, frameon=False, loc="lower left")
     plt.tight_layout()
     p6 = chart_dir / "chart_extrap_100y.png"
@@ -500,9 +481,6 @@ def build_presentation(output_path: Path) -> Path:
     with tempfile.TemporaryDirectory() as tmpdir:
         charts = _generate_charts(Path(tmpdir), bundle, proj)
 
-        # ------------------------------------------------------------------
-        # SLIDE 1: COVER (Bersih, tanpa teks bertumpuk!)
-        # ------------------------------------------------------------------
         s1 = prs.slides.add_slide(blank)
         _set_slide_bg(s1, C_FOREST)
 
@@ -540,21 +518,18 @@ def build_presentation(output_path: Path) -> Path:
         sp1.font.color.rgb = RGBColor(0xD1, 0xFA, 0xE5)
 
         sp2 = stf.add_paragraph()
-        sp2.text = "Tersinkronisasi 100% dengan Pipeline Python, Website Streamlit BumiPrice, dan Dataset Excel"
+        sp2.text = "Implementasi Python, Evaluasi Regresi, dan Simulasi Interaktif BumiPrice"
         sp2.font.name = FONT_NAME
         sp2.font.size = Pt(13)
         sp2.font.color.rgb = RGBColor(0xA7, 0xF3, 0xD0)
         sp2.space_before = Pt(8)
 
-        # ------------------------------------------------------------------
-        # SLIDE 2: KETENTUAN TUGAS BESAR & MENGAPA PPT LAMA BERBEDA
-        # ------------------------------------------------------------------
         s2 = prs.slides.add_slide(blank)
         _set_slide_bg(s2, C_CANVAS)
         _add_header(
             s2,
-            "Kesesuaian Tugas Besar & Sinkronisasi Hasil",
-            "Mengapa hasil PPT sebelumnya berbeda dengan website, dan bagaimana seluruh metrik kini disamakan",
+            "Kesesuaian Tugas Besar & Ringkasan Metodologi",
+            "Pemetaan spesifikasi pengenalan pola berbasis regresi dan rancangan eksperimen",
             2,
         )
 
@@ -582,19 +557,16 @@ def build_presentation(output_path: Path) -> Path:
             1.8,
             5.45,
             4.7,
-            title="Penyebab Perbedaan PPT Sebelumnya vs Website",
+            title="Ringkasan Desain Pipeline & Temuan Utama",
             items=[
-                (f"Jumlah Sampel (16 vs {n_total})", f"PPT lama merata-ratakan data menjadi hanya 16 baris tahunan (tidak memenuhi syarat ≥ 100 sampel). Website memakai seluruh {n_total} baris per kecamatan."),
-                ("Sumber Dataset Datafix", f"Website dan PPT kini langsung memakai folder Datafix/Tabel_Bab_Data_BumiPrice_Bandung.xlsx ({n_total} baris × 10 kecamatan, sheet Dataset_160_Baris)."),
-                ("Fitur Model Makro", "PPT lama melatih Regresi Berganda & Log-Linear tanpa fitur tahun dan kecamatan sehingga R² jatuh ke 0,39–0,44."),
-                ("Ekstrapolasi 100 Tahun", f"PPT lama hanya melihat fit in-sample Polinomial d=2 (R²=0,991), padahal pada Datafix Test R²-nya turun ke {_fmt_id(res_poly['test_metrics']['R2'], 4)} dan proyeksi {end_yr} hanya {poly_end_str} (jauh di bawah efek inflasi majemuk)."),
+                (f"Panel Data {n_total} Sampel", f"Mengolah seluruh {n_total} observasi per kecamatan ({n_years} tahun × {n_kec} kecamatan), sehingga pola spasial dan waktu terekam utuh."),
+                ("Sumber Dataset Datafix", f"Memakai workbook utama Datafix/Tabel_Bab_Data_BumiPrice_Bandung.xlsx (sheet Dataset_160_Baris) dengan kalibrasi makro otomatis."),
+                ("Pemisahan Tren & Makro", "Model utama memodelkan tren eksponensial riil per kecamatan terlebih dahulu sebelum koreksi faktor makroekonomi."),
+                ("Uji Ekstrapolasi 100 Tahun", f"Polinomial d=2 turun ke Test R² {_fmt_id(res_poly['test_metrics']['R2'], 4)} dan hanya mencapai {poly_end_str} di {end_yr}, sedangkan Log-Linear menangkap efek majemuk."),
             ],
             font_size=12,
         )
 
-        # ------------------------------------------------------------------
-        # SLIDE 3: KOMPONEN DATA & SUMBER RESMI
-        # ------------------------------------------------------------------
         s3 = prs.slides.add_slide(blank)
         _set_slide_bg(s3, C_CANVAS)
         _add_header(
@@ -624,9 +596,6 @@ def build_presentation(output_path: Path) -> Path:
             font_size=10.5,
         )
 
-        # ------------------------------------------------------------------
-        # SLIDE 4: HARGA ACUAN 10 KECAMATAN & BACKCASTING
-        # ------------------------------------------------------------------
         s4 = prs.slides.add_slide(blank)
         _set_slide_bg(s4, C_CANVAS)
         _add_header(
@@ -660,9 +629,6 @@ def build_presentation(output_path: Path) -> Path:
             value_color=C_NAVY,
         )
 
-        # ------------------------------------------------------------------
-        # SLIDE 5: SKEMA ANALISIS & SPLIT KRONOLOGIS
-        # ------------------------------------------------------------------
         s5 = prs.slides.add_slide(blank)
         _set_slide_bg(s5, C_CANVAS)
         _add_header(
@@ -692,9 +658,6 @@ def build_presentation(output_path: Path) -> Path:
             font_size=12,
         )
 
-        # ------------------------------------------------------------------
-        # SLIDE 6: PARAMETER MAKRO TERKALIBRASI & KONTRIBUSI FAKTOR
-        # ------------------------------------------------------------------
         s6 = prs.slides.add_slide(blank)
         _set_slide_bg(s6, C_CANVAS)
         _add_header(
@@ -749,9 +712,6 @@ def build_presentation(output_path: Path) -> Path:
             font_size=11,
         )
 
-        # ------------------------------------------------------------------
-        # SLIDE 7: MODEL 1 — REGRESI LINIER SEDERHANA
-        # ------------------------------------------------------------------
         s7 = prs.slides.add_slide(blank)
         _set_slide_bg(s7, C_CANVAS)
         _add_header(
@@ -780,9 +740,6 @@ def build_presentation(output_path: Path) -> Path:
         _add_card(s7, 6.05, 1.55, 6.68, 5.1, fill_color=C_WHITE)
         s7.shapes.add_picture(str(charts["simple_linear"]), Inches(6.18), Inches(1.85), width=Inches(6.4))
 
-        # ------------------------------------------------------------------
-        # SLIDE 8: MODEL 2 — REGRESI LINIER BERGANDA (OLS)
-        # ------------------------------------------------------------------
         s8 = prs.slides.add_slide(blank)
         _set_slide_bg(s8, C_CANVAS)
         _add_header(
@@ -806,15 +763,12 @@ def build_presentation(output_path: Path) -> Path:
             title="Analisis Kekuatan & Keterbatasan untuk Proyeksi 100 Tahun",
             items=[
                 ("Lonjakan Akurasi vs Linier Sederhana", f"Dengan memasukkan perbedaan kecamatan dan faktor makro, Test R² melonjak dari {_fmt_id(res_slr['test_metrics']['R2'], 4)} menjadi {_fmt_id(res_ols['test_metrics']['R2'], 4)}."),
-                ("Mengapa Beda dengan PPT Lama?", "PPT lama menghilangkan fitur tahun dan kecamatan dari Regresi Berganda sehingga R² jatuh ke 0,440."),
+                ("Peran Fitur Lokasi & Waktu", "Memasukkan dummy kecamatan dan tahun_relatif mencegah bias akibat perbedaan harga dasar antar wilayah."),
                 ("Keterbatasan Jangka Panjang", f"Karena sifat persamaannya aditif (garis lurus), proyeksi Dago 200 m² tahun {end_yr} hanya mencapai {ols_end_str} — jauh di bawah efek majemuk inflasi {_fmt_id(hist_inf, 2)}%/tahun."),
             ],
             font_size=12,
         )
 
-        # ------------------------------------------------------------------
-        # SLIDE 9: MODEL 3 — REGRESI POLINOMIAL (DERAJAT 2)
-        # ------------------------------------------------------------------
         s9 = prs.slides.add_slide(blank)
         _set_slide_bg(s9, C_CANVAS)
         _add_header(
@@ -845,9 +799,6 @@ def build_presentation(output_path: Path) -> Path:
             font_size=12,
         )
 
-        # ------------------------------------------------------------------
-        # SLIDE 10: MODEL 4 — REGRESI LOG-LINEAR MAKRO (MODEL UTAMA)
-        # ------------------------------------------------------------------
         s10 = prs.slides.add_slide(blank)
         _set_slide_bg(s10, C_CANVAS)
         _add_header(
@@ -876,9 +827,6 @@ def build_presentation(output_path: Path) -> Path:
         _add_card(s10, 5.15, 1.55, 7.58, 5.1, fill_color=C_WHITE)
         s10.shapes.add_picture(str(charts["avp_residual"]), Inches(5.25), Inches(2.15), width=Inches(7.38))
 
-        # ------------------------------------------------------------------
-        # SLIDE 11: RUMUS & CONTOH HITUNG MANUAL METRIK EVALUASI
-        # ------------------------------------------------------------------
         mask_dago = bundle.test_df["kecamatan"] == "Dago"
         dago_test_df = bundle.test_df[mask_dago].copy()
         dago_test_df["pred"] = res_main["y_test_pred"][mask_dago.to_numpy()]
@@ -942,9 +890,6 @@ def build_presentation(output_path: Path) -> Path:
         p11.font.size = Pt(10.5)
         p11.font.color.rgb = C_NAVY
 
-        # ------------------------------------------------------------------
-        # SLIDE 12: PERBANDINGAN LENGKAP 4 MODEL REGRESI
-        # ------------------------------------------------------------------
         s12 = prs.slides.add_slide(blank)
         _set_slide_bg(s12, C_CANVAS)
         _add_header(
@@ -1001,9 +946,6 @@ def build_presentation(output_path: Path) -> Path:
             font_size=10.5,
         )
 
-        # ------------------------------------------------------------------
-        # SLIDE 13: PROYEKSI 100 TAHUN (BELI 2026 VS 2126)
-        # ------------------------------------------------------------------
         s13 = prs.slides.add_slide(blank)
         _set_slide_bg(s13, C_CANVAS)
         _add_header(
@@ -1057,15 +999,12 @@ def build_presentation(output_path: Path) -> Path:
         _add_card(s13, 6.9, 1.55, 5.83, 5.1, fill_color=C_WHITE)
         s13.shapes.add_picture(str(charts["extrap_100y"]), Inches(6.98), Inches(1.85), width=Inches(5.68))
 
-        # ------------------------------------------------------------------
-        # SLIDE 14: KESIMPULAN AKHIR
-        # ------------------------------------------------------------------
         s14 = prs.slides.add_slide(blank)
         _set_slide_bg(s14, C_CANVAS)
         _add_header(
             s14,
             "Kesimpulan & Kesiapan Sistem BumiPrice",
-            "Seluruh angka pada laporan, Excel, script CLI, website Streamlit, dan PPT kini 100% identik",
+            "Rangkuman performa 4 model regresi, validasi data uji, dan simulasi proyeksi jangka panjang",
             14,
         )
 
