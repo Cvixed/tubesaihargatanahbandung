@@ -80,9 +80,6 @@ tubesaihargatanahbandung/
 ├── Datafix/
 │   ├── Tabel_Bab_Data_BumiPrice_Bandung.xlsx  # Workbook Excel sumber data utama (160 baris)
 │   └── Sumber_Data.txt                        # Daftar rujukan resmi sumber dataset
-├── data/
-│   ├── bandung_land_historical.csv            # Cadangan CSV historis (160 baris, 2010–2025)
-│   └── template_input_manual.csv              # Template kolom CSV untuk unggah dataset kustom
 ├── hitunganmanual/
 │   └── Perhitungan_Manual_BumiPrice.xlsx      # Dokumen Excel perhitungan manual 4 model
 ├── outputs/
