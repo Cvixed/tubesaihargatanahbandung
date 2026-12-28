@@ -562,7 +562,7 @@ def build_presentation(output_path: Path) -> Path:
                 (f"Panel Data {n_total} Sampel", f"Mengolah seluruh {n_total} observasi per kecamatan ({n_years} tahun × {n_kec} kecamatan), sehingga pola spasial dan waktu terekam utuh."),
                 ("Sumber Dataset Datafix", f"Memakai workbook utama Datafix/Tabel_Bab_Data_BumiPrice_Bandung.xlsx (sheet Dataset_160_Baris) dengan kalibrasi makro otomatis."),
                 ("Pemisahan Tren & Makro", "Model utama memodelkan tren eksponensial riil per kecamatan terlebih dahulu sebelum koreksi faktor makroekonomi."),
-                ("Uji Ekstrapolasi 100 Tahun", f"Polinomial d=2 turun ke Test R² {_fmt_id(res_poly['test_metrics']['R2'], 4)} dan hanya mencapai {poly_end_str} di {end_yr}, sedangkan Log-Linear menangkap efek majemuk."),
+                ("Uji Ekstrapolasi 100 Tahun", f"Polinomial d=2 turun ke Test R² {_fmt_id(res_poly['test_metrics']['R2'], 4)} dan anjlok ke {poly_end_str} di {end_yr}, sedangkan Log-Linear menangkap efek majemuk."),
             ],
             font_size=12,
         )
@@ -590,7 +590,7 @@ def build_presentation(output_path: Path) -> Path:
                 ["Harga Acuan 2023 (4 Kecamatan)", "Riset pasar mean terpublikasi", "brighton.co.id", "Sumur Bandung, Astana Anyar, Regol, Cibiru"],
                 ["Harga Acuan 2024 (6 Kecamatan)", "Titik tengah listing tanah & NJOP", "rumah123.com, 99.co/id, Bapenda", "Lengkong, Dago, Setiabudi, Buah Batu, Antapani, Arcamanik"],
                 ["Pembanding Kewajaran Zona", "Peta Zona Nilai Tanah (ZNT)", "bhumi.atrbpn.go.id", "Validasi gradien spasial Bandung"],
-                ["Indeks Infrastruktur (1,0–10,0)", "Skor akses tol, jalan, stasiun, Whoosh", "Datafix/Tabel_Bab_Data_BumiPrice_Bandung.xlsx", "Opsional di Datafix (kalibrasi otomatis 8,50)"],
+                ["Indeks Infrastruktur (1,0–10,0)", "Skor akses tol, jalan, stasiun, Whoosh", "Datafix/Tabel_Bab_Data_BumiPrice_Bandung.xlsx", "Terisi 5,20–9,40 pada 160 baris dataset"],
             ],
             col_widths=[3.0, 3.2, 2.9, 3.03],
             font_size=10.5,
@@ -781,7 +781,7 @@ def build_presentation(output_path: Path) -> Path:
         _add_kpi_card(s9, 0.6, 1.55, 2.9, 1.55, "Train R²", _fmt_id(res_poly["train_metrics"]["R2"], 4), f"RMSE latih: {_fmt_id(res_poly['train_metrics']['RMSE'], 4)} Jt/m²", value_color=C_NAVY)
         _add_kpi_card(s9, 3.68, 1.55, 2.9, 1.55, "5-Fold CV R²", _fmt_id(res_poly["cv_metrics"]["cv_r2_mean"], 4), f"Std antar-fold: {_fmt_id(res_poly['cv_metrics']['cv_r2_std'], 4)}", value_color=C_NAVY)
         _add_kpi_card(s9, 6.76, 1.55, 2.9, 1.55, "Unseen Test R²", _fmt_id(res_poly["test_metrics"]["R2"], 4), f"Turun {_fmt_id(poly_gap, 3)} dari Train → Overfitting", value_color=C_AMBER)
-        _add_kpi_card(s9, 9.84, 1.55, 2.89, 1.55, f"Prediksi {end_yr} (200 m²)", poly_end_str, "Tertinggal jauh dari inflasi 100 thn", value_color=C_RED)
+        _add_kpi_card(s9, 9.84, 1.55, 2.89, 1.55, f"Prediksi {end_yr} (200 m²)", poly_end_str, "Kurva berbalik turun tak realistis", value_color=C_RED)
 
         _add_card(s9, 0.6, 3.35, 12.13, 3.35, fill_color=C_WHITE)
         _add_bullets(
@@ -790,11 +790,11 @@ def build_presentation(output_path: Path) -> Path:
             3.6,
             11.5,
             2.9,
-            title="Temuan Kritis: Mengapa Polinomial Derajat 2 Kurang Tepat untuk Ratusan Tahun",
+            title="Temuan Kritis: Mengapa Polinomial Derajat 2 Gagal untuk Ratusan Tahun",
             items=[
                 ("Indikasi Overfitting", f"Selisih antara Train R² ({_fmt_id(res_poly['train_metrics']['R2'], 4)}) dan Unseen Test R² ({_fmt_id(res_poly['test_metrics']['R2'], 4)}) melebar sebesar {_fmt_id(poly_gap, 4)} dengan Test RMSE = {_fmt_id(res_poly['test_metrics']['RMSE'], 4)} Jt/m²."),
-                ("Ketidakstabilan Fitur Kuadratik", f"Fitur interaksi derajat 2 pada 6 variabel numerik membuat kurva sensitif terhadap perubahan makro jangka pendek ({poly_2026_str} pada 2026 → {poly_2036_str} pada 2036)."),
-                ("Dampak Ekstrapolasi", f"Pada tahun 2076 hanya mencapai {poly_2076_str} dan tahun {end_yr} cuma {poly_end_str} — tidak menangkap pertumbuhan eksponensial inflasi ({end_nom_str} pada Model Utama)."),
+                ("Efek Suku Kuadratik Negatif", f"Melambatnya laju IHPR pasca-2018 membuat koefisien t² bernilai negatif. Pada 2026–2036 nilainya sempat naik tipis ({poly_2026_str} → {poly_2036_str}), lalu berbalik turun."),
+                ("Dampak Ekstrapolasi", f"Pada tahun 2076 turun ke {poly_2076_str} dan tahun {end_yr} jatuh ke batas bawah {poly_end_str}. Terbukti berbahaya untuk horizon puluhan–ratusan tahun."),
             ],
             font_size=12,
         )
@@ -941,7 +941,7 @@ def build_presentation(output_path: Path) -> Path:
             items=[
                 ("Good Fit", f"Log-Linear Makro (Test R² {_fmt_id(res_main['test_metrics']['R2'], 4)}) & Linier Berganda ({_fmt_id(res_ols['test_metrics']['R2'], 4)}) stabil antara Train, CV, dan Test."),
                 ("Underfitting", f"Linier Sederhana (Test R² {_fmt_id(res_slr['test_metrics']['R2'], 4)}) gagal membedakan lokasi antar kecamatan."),
-                ("Overfitting", f"Polinomial Deg 2 turun {_fmt_id(poly_gap, 3)} poin di Test ({_fmt_id(res_poly['test_metrics']['R2'], 4)}) dan gagal memodelkan pertumbuhan eksponensial."),
+                ("Overfitting", f"Polinomial Deg 2 turun {_fmt_id(poly_gap, 3)} poin di Test ({_fmt_id(res_poly['test_metrics']['R2'], 4)}) dan berbalik anjlok saat ekstrapolasi jauh."),
             ],
             font_size=10.5,
         )
@@ -1023,7 +1023,7 @@ def build_presentation(output_path: Path) -> Path:
             items=[
                 ("Dataset Memenuhi Syarat", f"{n_total} baris terverifikasi BPS, Bank Indonesia, Brighton, & Rumah123 ({base_yr}–{last_yr}), memenuhi batas minimal 100 sampel."),
                 ("Peran Fitur Spasial & Waktu", f"Memasukkan kecamatan & tren tahun meningkatkan Test R² dari {_fmt_id(res_slr['test_metrics']['R2'], 4)} (Linier Sederhana) menjadi {_fmt_id(res_main['test_metrics']['R2'], 4)} (Log-Linear Makro)."),
-                ("Keterbatasan Polinomial", f"Polinomial Derajat 2 turun dari Train R² {_fmt_id(res_poly['train_metrics']['R2'], 4)} ke Test R² {_fmt_id(res_poly['test_metrics']['R2'], 4)} dan hanya memprediksi {poly_end_str} pada {end_yr}."),
+                ("Bahaya Overfitting Polinomial", f"Polinomial Derajat 2 turun dari Train R² {_fmt_id(res_poly['train_metrics']['R2'], 4)} ke Test R² {_fmt_id(res_poly['test_metrics']['R2'], 4)} dan anjlok ke {poly_end_str} pada {end_yr}."),
                 ("Transparansi & Reprodusibilitas", "Hasil dapat direproduksi penuh melalui `python run_forecast.py`, `streamlit run app.py`, dan `python -m unittest discover -s tests -v`."),
             ],
             font_size=12,

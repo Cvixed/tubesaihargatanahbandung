@@ -421,6 +421,62 @@ def _compute_log_linear_cv(train_df: pd.DataFrame) -> Dict[str, Any]:
     }
 
 
+def fit_four_models(train_df: pd.DataFrame) -> Dict[str, Any]:
+    """Melatih keempat model regresi pada data training yang diberikan."""
+    y_train_nom = train_df["harga_per_m2_juta"].to_numpy()
+    std_num_cols = ["tahun_relatif"] + MACRO_COLUMNS
+
+    log_linear_model = LogLinearMacroRegressor(alpha_trend=1.0, alpha_macro=5.0)
+    log_linear_model.fit(train_df, train_df["log_harga_riil"].to_numpy())
+
+    simple_linear_model = Pipeline(
+        steps=[
+            ("imputer", SimpleImputer(strategy="median")),
+            ("reg", LinearRegression()),
+        ]
+    )
+    simple_linear_model.fit(train_df[["tahun_relatif"]], y_train_nom)
+
+    multiple_linear_model = Pipeline(
+        steps=[
+            ("prep", _build_standard_preprocessor(std_num_cols)),
+            ("reg", LinearRegression()),
+        ]
+    )
+    multiple_linear_model.fit(train_df[["kecamatan"] + std_num_cols], y_train_nom)
+
+    poly_prep = ColumnTransformer(
+        transformers=[
+            (
+                "num_poly",
+                Pipeline(
+                    [
+                        ("imputer", SimpleImputer(strategy="median")),
+                        ("poly", PolynomialFeatures(degree=2, include_bias=False)),
+                        ("scaler", StandardScaler()),
+                    ]
+                ),
+                std_num_cols,
+            ),
+            (
+                "cat",
+                OneHotEncoder(handle_unknown="ignore", sparse_output=False),
+                ["kecamatan"],
+            ),
+        ],
+        remainder="drop",
+    )
+    poly_model = Pipeline(steps=[("prep", poly_prep), ("reg", Ridge(alpha=15.0))])
+    poly_model.fit(train_df[["kecamatan"] + std_num_cols], y_train_nom)
+
+    return {
+        MODEL_LOG_LINEAR: log_linear_model,
+        MODEL_SIMPLE_LINEAR: simple_linear_model,
+        MODEL_MULTIPLE_LINEAR: multiple_linear_model,
+        MODEL_POLY: poly_model,
+    }
+
+
 def train_and_evaluate_models(
     source: Path | str | pd.DataFrame = DEFAULT_DATASET_PATH,
 ) -> LandForecastBundle:
@@ -457,56 +513,9 @@ def train_and_evaluate_models(
     y_train_nom = train_df["harga_per_m2_juta"].to_numpy()
     y_test_nom = test_df["harga_per_m2_juta"].to_numpy()
 
-    log_linear_model = LogLinearMacroRegressor(alpha_trend=1.0, alpha_macro=5.0)
-    log_linear_model.fit(train_df, train_df["log_harga_riil"].to_numpy())
-
-    simple_linear_model = Pipeline(
-        steps=[
-            ("imputer", SimpleImputer(strategy="median")),
-            ("reg", LinearRegression()),
-        ]
-    )
-    simple_linear_model.fit(train_df[["tahun_relatif"]], y_train_nom)
-
     std_num_cols = ["tahun_relatif"] + MACRO_COLUMNS
-    multiple_linear_model = Pipeline(
-        steps=[
-            ("prep", _build_standard_preprocessor(std_num_cols)),
-            ("reg", LinearRegression()),
-        ]
-    )
-    multiple_linear_model.fit(train_df[["kecamatan"] + std_num_cols], y_train_nom)
-
-    poly_prep = ColumnTransformer(
-        transformers=[
-            (
-                "num_poly",
-                Pipeline(
-                    [
-                        ("imputer", SimpleImputer(strategy="median")),
-                        ("poly", PolynomialFeatures(degree=2, include_bias=False)),
-                        ("scaler", StandardScaler()),
-                    ]
-                ),
-                std_num_cols,
-            ),
-            (
-                "cat",
-                OneHotEncoder(handle_unknown="ignore", sparse_output=False),
-                ["kecamatan"],
-            ),
-        ],
-        remainder="drop",
-    )
-    poly_model = Pipeline(steps=[("prep", poly_prep), ("reg", Ridge(alpha=15.0))])
-    poly_model.fit(train_df[["kecamatan"] + std_num_cols], y_train_nom)
-
-    models: Dict[str, Any] = {
-        MODEL_LOG_LINEAR: log_linear_model,
-        MODEL_SIMPLE_LINEAR: simple_linear_model,
-        MODEL_MULTIPLE_LINEAR: multiple_linear_model,
-        MODEL_POLY: poly_model,
-    }
+    models = fit_four_models(train_df)
+    log_linear_model = models[MODEL_LOG_LINEAR]
 
     inf_train = train_df["indeks_inflasi_kumulatif"].to_numpy()
     inf_test = test_df["indeks_inflasi_kumulatif"].to_numpy()

@@ -25,6 +25,7 @@ from land_forecast_pipeline import (
     train_and_evaluate_models,
 )
 from run_forecast import save_projection_plot, save_validation_plot
+from validasi_tambahan import evaluate_baselines_and_models, evaluate_walk_forward
 
 
 class TestLandForecastPipeline(unittest.TestCase):
@@ -183,6 +184,23 @@ class TestLandForecastPipeline(unittest.TestCase):
 
         at.text_input(key="glossary_search").set_value("CAGR").run()
         self.assertEqual(len(at.exception), 0, f"Glossary search exception: {at.exception}")
+
+    def test_additional_baseline_and_walk_forward_validation(self) -> None:
+        base_df = evaluate_baselines_and_models(DEFAULT_DATASET_PATH)
+        self.assertEqual(len(base_df), 7)
+        wf_df = evaluate_walk_forward(DEFAULT_DATASET_PATH)
+        self.assertEqual(len(wf_df), 5)
+
+        proc = subprocess.run(
+            [sys.executable, "validasi_tambahan.py"],
+            cwd=Path(__file__).resolve().parent.parent,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        self.assertIn("EVALUASI MODEL VS BASELINE", proc.stdout)
+        self.assertIn("EVALUASI WALK-FORWARD", proc.stdout)
 
 
 if __name__ == "__main__":

@@ -24,10 +24,24 @@ Proyek **Tugas Besar Kecerdasan Buatan (Semester Ganjil 2026/2027)** — Topik *
 
 | Model Regresi | Train R² | 5-Fold CV R² | Test R² | Test MSE | Test RMSE (Jt/m²) | Test MAE (Jt/m²) | Status Generalisasi |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Regresi Log-Linear Makro (Utama)** | **`0.9969`** | **`0.9941`** | **`0.9308`** | **`0.5176`** | **`0.7195`** | **`0.6654`** | **Good Fit (Stabil)** |
+| **Regresi Log-Linear Makro (Utama)** | **`0.9967`** | **`0.9938`** | **`0.9181`** | **`0.6123`** | **`0.7825`** | **`0.7355`** | **Good Fit (Stabil)** |
 | Regresi Linier Sederhana | `0.1898` | `0.1124` | `-0.0961` | `8.1954` | `2.8628` | `2.4567` | Underfitting |
-| Regresi Linier Berganda (OLS) | `0.9730` | `0.9626` | `0.8532` | `1.0979` | `1.0478` | `0.9243` | Good Fit (Stabil) |
-| Regresi Polinomial (Deg 2) | `0.7528` | `0.6123` | `0.5767` | `3.1651` | `1.7791` | `1.5166` | Indikasi Overfitting |
+| Regresi Linier Berganda (OLS) | `0.9893` | `0.9854` | `0.8722` | `0.9556` | `0.9776` | `0.9243` | Good Fit (Stabil) |
+| Regresi Polinomial (Deg 2) | `0.9438` | `0.9178` | `0.7497` | `1.8716` | `1.3680` | `1.0654` | Indikasi Overfitting |
+
+### C. Evaluasi Baseline, Walk-Forward, & Verifikasi Manual
+- **Perbandingan 3 Baseline (`2023–2025` via `validasi_tambahan.py`):**
+  - `Baseline rata-rata latih`: `MAE 2.662`, `RMSE 3.139`, `R² -0.318`.
+  - `Baseline rata-rata per wilayah`: `MAE 1.542`, `RMSE 1.617`, `R² 0.650`.
+  - `Baseline naif (harga 2022)`: `MAE 0.096`, `RMSE 0.121`, `R² 0.998` (kuat pada periode uji karena IHPR `2022–2025` bergerak hampir datar `108.65 → 110.82`).
+- **Walk-Forward Validation (`2018–2022`):** `Log-Linear Makro` mencatat `RMSE 0.458 ± 0.292`, `Linier Sederhana` `2.635 ± 0.078`, `Linier Berganda` `0.818 ± 0.444`, `Polinomial Deg 2` `1.263 ± 0.287`, dan `Baseline naif` `0.193 ± 0.062`.
+- **Verifikasi Hitungan Manual:** Berkas [`hitunganmanual/Perhitungan_Manual_BumiPrice.xlsx`](hitunganmanual/Perhitungan_Manual_BumiPrice.xlsx) membandingkan perhitungan manual langkah demi langkah terhadap hasil program dan `scikit-learn` pada sub-sampel uji `Dago` dan `Cibiru` (`2023–2024`) dengan selisih `0`.
+
+### D. Catatan Keterbatasan & Kualitas Data
+- Seluruh `160` baris harga historis direkonstruksi (*backcasting*) dari `10` harga acuan pasar (`2023/2024`) dan `16` titik IHPR tahunan Kota Bandung (bukan `160` pengamatan transaksi independen), sehingga periode latih `2010–2022` masih berbagi faktor acuan dari periode uji `2023/2024`.
+- Penamaan kolom `kecamatan` merujuk pada `10` wilayah pengamatan di Kota Bandung (`Dago` merupakan kelurahan di Kecamatan Coblong, sedangkan `Setiabudi` merujuk pada koridor wilayah Bandung Utara).
+- Kolom `indeks_infrastruktur` (`5.20–9.40`) tersedia lengkap pada sheet `Dataset_160_Baris` di [`Datafix/Tabel_Bab_Data_BumiPrice_Bandung.xlsx`](Datafix/Tabel_Bab_Data_BumiPrice_Bandung.xlsx).
+- Penghitungan `indeks_inflasi_kumulatif` pada `load_and_clean_dataset()` dilakukan sebelum split kronologis sehingga evaluasi mengasumsikan laju inflasi tahun uji telah diketahui.
 
 ---
 
@@ -88,12 +102,14 @@ tubesaihargatanahbandung/
 ├── tests/
 │   └── test_forecast_pipeline.py              # Unit test otomatis pipeline, CLI, & Streamlit
 ├── .streamlit/
-│   └── config.toml                            # Konfigurasi tema Light Mode aplikasi Streamlit
+│   ├── config.toml                            # Konfigurasi tema Light Mode aplikasi Streamlit
+│   └── style.css                              # Stylesheet antarmuka aplikasi BumiPrice
 ├── Analisis_Regresi_BumiPrice_Bandung.pptx    # Slide presentasi hasil analisis & proyeksi
 ├── app.py                                     # Website interaktif Streamlit (4 tab)
 ├── generate_ppt.py                            # Script generator slide presentasi tersinkronisasi
 ├── land_forecast_pipeline.py                  # Core ML pipeline (4 model Regresi murni)
 ├── run_forecast.py                            # Script Python CLI & mode interaktif terminal
+├── validasi_tambahan.py                       # Evaluasi 3 baseline & walk-forward 2018–2022
 ├── requirements.txt                           # Dependensi Python
 └── README.md                                  # Dokumentasi proyek
 ```
@@ -124,7 +140,8 @@ Mode CLI langsung dengan ekspor grafik untuk laporan:
 python run_forecast.py --kecamatan Dago --luas 200 --tahun-beli 2026 --horizon 5 10 25 50 100 --plot --non-interactive
 ```
 
-### 4. Menjalankan Pengujian Otomatis
+### 4. Menjalankan Validasi Tambahan & Pengujian Otomatis
 ```bash
+python validasi_tambahan.py
 python -m unittest discover -s tests -v
 ```
